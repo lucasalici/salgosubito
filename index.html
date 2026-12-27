@@ -917,6 +917,8 @@ function draw(){
   const sh=shot,vis=true,by=sh?sh.y:PAL.y;
   const drawBall=()=>{if(ev('vicino')&&!sh)return;const o=sh||PAL,rp=y=>PALLA*(Math.max(y,GOAL_Y-24)-VAN)/(SPOT.y-VAN),r=rp(o.y);
     if(sh&&!sh.result&&!calm)trail.forEach((t,i)=>{const q=i/trail.length,R=rp(t[1])*(.25+q*.6);c.globalAlpha=q*.26;gem(c,t[0],t[1]-t[2]-R+5,R,R,'#fffaf0',8);c.globalAlpha=1;});
+    // l'unica ombra del gioco: sta sotto la palla e dice quanto è alta
+    if(!o.held&&o.y>GOAL_Y-26){const q=clamp(o.z/170,0,1),w=r*(1.12-.5*q);c.fillStyle=`rgba(58,30,48,${.34-.17*q})`;c.beginPath();c.ellipse(o.x,o.y+5,w,w*.32,0,0,TAU);c.fill();}
     ball(c,o.x,o.y-r+5-o.z,r,(run&&run.ball)||save.ball,o.rot,sh?clamp(sh.vx/500,-.8,.8):.35);};
   const inRete=by<GOAL_Y&&(sh?sh.netted:PAL.z<BAR);if(inRete)drawBall();keeperDraw(c);if(panniOn())panni(c);
   if(by<445&&!inRete)drawBall();
