@@ -71,7 +71,7 @@ button.b.alt{background:linear-gradient(170deg,#f8ebd2 0 50%,#ecdaba 50%);box-sh
 <div id="app"><div id="stage">
 <canvas id="c"></canvas>
 <div id="hud"><span class="chip" id="hPot"></span><span class="chip" id="hMul"></span><button class="chip" id="hSnd" aria-label="Audio"></button></div>
-<div class="over" id="home"><div class="card"><h1>Salgo subito!</h1><p>Guida il mirino col dito e tira dove vuoi.</p>
+<div class="over" id="home"><div class="card"><h1>Salgo subito!</h1><p>Striscia il dito verso la porta e tira.</p><p>Hai cinque ciabattine. Finite quelle, la mamma tira.</p>
 <button class="b" id="bPlay">Gioca</button>
 <div class="row"><button class="b alt" id="bDay">Sfida<small>5 tiri</small></button><button class="b alt" id="bShop">Edicola<small id="hTappi"></small></button></div></div></div>
 <div class="over" id="choice"><div class="card"><h2 id="cTit">Gol!</h2><p id="cTxt"></p>
@@ -88,8 +88,10 @@ button.b.alt{background:linear-gradient(170deg,#f8ebd2 0 50%,#ecdaba 50%);box-sh
 // ---- numeri da ritoccare ----
 const W=390,H=720,GOAL_Y=330,POST_L=105,POST_R=285,BAR=95,SPOT={x:195,y:600};
 const CAR_AT=2,PANNI_AT=4,CANE_AT=6;           // gol dopo i quali entra un ostacolo
-const PAZIENZA=30;                              // secondi perché la mamma salga di uno stato, da sola
-const BUGIA2=.7;                                // quanto ci crede la seconda volta (in stati)
+const PAZIENZA=20;                              // secondi perché cada una ciabattina, da sola
+const CIABATTE=5,UMORE=[0,1,1,2,2,3];           // tacche di pazienza; per ognuna, quanto è arrabbiata la mamma
+const URLO={1:1,3:2,4:3,5:3};                   // quale frase grida a ogni tacca
+const BUGIA2=.7;                                // quanto ci crede la seconda volta (in tacche)
 const MULTS=[1,2,3,5],MIRA=[.5,.4,.32,.25];     // moltiplicatore e traiettoria visibile, per gradino
 const ANTICIPO=.05;                             // secondi di anticipo del portiere a ogni gradino
 const BONUS={'La finestra!':[75,1],'Sul balcone!':[50,1],'Il piccione! +150':[0,2]}; // punti, tappi
@@ -227,19 +229,22 @@ const $=id=>document.getElementById(id);
 const show=id=>{for(const o of document.querySelectorAll('.over'))o.classList.toggle('on',o.id===id);};
 const today=()=>new Date().toLocaleDateString('sv');
 function seeded(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296;};}
-function start(day){run={day,pot:0,goals:0,mood:0,anger:0,lies:0,tappi:0,shots:0,phase:0,ev:null,fatti:{},visto:0,pending:false,ball:null,ultimo:false};yell=0;if(day){const r=seeded(today());run.seq=[...Array(DAY_SHOTS)].map(()=>r()*6.28);run.phase=run.seq[0];}
+function start(day){run={day,pot:0,goals:0,mood:0,tac:0,anger:0,lies:0,tappi:0,shots:0,phase:0,ev:null,fatti:{},visto:0,pending:false,ball:null,ultimo:false};yell=0;if(day){const r=seeded(today());run.seq=[...Array(DAY_SHOTS)].map(()=>r()*6.28);run.phase=run.seq[0];}
   mode='play';shot=null;msg=null;slipper=null;party=0;show('');say(day?'Cinque tiri. Uguali per tutti.':'Ancora un gol, poi sali.');hud();}
 const level=()=>run?(run.day?run.shots*2:run.goals):0;
 const gradino=()=>Math.min(MULTS.length-1,run.goals);
 const mult=()=>MULTS[gradino()];
 // la pazienza: 0 finestra chiusa, 1 chiama, 2 insiste, 3 ciabatta
-function spazientisci(d){if(ev('telefono'))return;run.anger=Math.min(3,run.anger+d);const m=Math.floor(run.anger+1e-6);if(m<=run.mood)return;run.mood=m;mamma_dice(m);
-  if(m>=3){mode='slipper';drag=null;slipper={t:-.6};}}
+// riallinea tacche e umore dopo ogni cambio di pazienza
+function umore(){run.tac=Math.floor(run.anger+1e-6);run.mood=UMORE[run.tac];}
+function spazientisci(d){if(ev('telefono'))return;const prima=run.tac||0;run.anger=Math.min(CIABATTE,run.anger+d);if(Math.floor(run.anger+1e-6)<=prima)return;umore();
+  if(!(prima===4&&run.tac===5)&&URLO[run.tac])mamma_dice(URLO[run.tac]);
+  if(run.tac>=CIABATTE){mode='slipper';drag=null;slipper={t:-.6};}}
 function bugia(){run.lies++;let r;
   if(run.lies===1){run.anger=0;r='La mamma ci crede';}
   else if(run.lies===2){run.anger=Math.max(0,run.anger-BUGIA2);r='Ci crede a metà';}
   else r='Non ci crede più';
-  run.mood=Math.floor(run.anger+1e-6);yell=1.6;return r;}
+  umore();yell=1.6;return r;}
 function say(t,d=1.8,sub){msg={t,sub,left:d};}
 function hud(){$('hPot').textContent=mode==='home'?'Record '+save.best:run.pot+' punti';
   $('hMul').textContent=mode==='home'?save.tappi+' tappi':run.day?'Tiro '+Math.min(DAY_SHOTS,run.shots+1)+' di '+DAY_SHOTS:'x'+mult();
@@ -359,8 +364,8 @@ function miss(why,s){
   if(run.day){say(why,1.4,sub);nextDay();return;}
   const b=BONUS[why];if(b){run.pot+=b[0];run.tappi+=b[1];}
   say(why,1.4,b&&b[0]?'+'+b[0]+' punti':sub);hud();
-  if(ev('papa')){run.ev=null;run.anger=run.mood=3;mamma_dice(3);mode='slipper';slipper={t:-.6};return;}
-  if(why==='La nonna!'&&EVENTI&&!run.fatti.nonna){run.fatti.nonna=1;run.anger=Math.max(0,run.anger-1);run.mood=Math.floor(run.anger+1e-6);say('«Lascialo giocare!»',2.2,'La nonna calma la mamma');return;}
+  if(ev('papa')){run.ev=null;run.anger=CIABATTE;umore();mamma_dice(3);mode='slipper';slipper={t:-.6};return;}
+  if(why==='La nonna!'&&EVENTI&&!run.fatti.nonna){run.fatti.nonna=1;run.anger=Math.max(0,run.anger-1);umore();say('«Lascialo giocare!»',2.2,'La nonna calma la mamma');return;}
   if(why==='Palo!'||why==='Traversa!')return;
   spazientisci(why==='I vetri!'||why==='Antifurto!'?2:1);
   if(why==='Sul tetto!')vicino();
@@ -602,9 +607,19 @@ function mammaDraw(c){const m=run?run.mood:0,x=311,y=213;
   c.translate(x,y);c.scale(.8,.8);human({hip:[MU.cx*.5,52,-4],chest:[MU.cx,91+MU.cy,2],hands:[MU.hl,MU.hr],shirt:'#dc4b3c',sleeve:'#dc4b3c',wide:19,larga:19,skin:'#f0b58c',hair:'#6a3f2a',taglio:'raccolti',croc:1,grembiule:1,colletto:'#f4b8a8',
     head:{pitch:MU.hp,yaw:MU.hy,roll:MU.hr2,x:MU.cx*.4},elbow:[[-1,-.4,-.1],[1,-.4,-.1]],face:{mouth:MU.mouth,brow:MU.brow,joy:MU.brow<-.3&&mumHit<=0?.4:0,blink:AT%4.3<.13},
     held:m>=2&&!(slipper&&slipper.t>0)&&mode!=='end'?{d:1,f:slip3}:null});stendi(c);c.restore();}
+// quanto manca alla ciabatta: si parte con cinque e ne cade una alla volta, l'ultima rimasta trema
+let restano=CIABATTE,cadute=[];
+function ciabattina(c,x,y,a,z,fondo,ombra,cinghia){c.save();c.translate(x,y);c.rotate(a);c.scale(z,z);const P=[-5,-12,0,-14,5,-12,8,-3,6,11,0,14,-6,11,-8,-3];
+  c.save();c.translate(1,2);poly(c,P,'rgba(58,30,48,.35)');c.restore();poly(c,P,fondo);poly(c,[0,-14,5,-12,8,-3,6,11,0,14],ombra);poly(c,[-8,-4,0,-8,8,-4,8,0,0,-4,-8,0],cinghia);c.restore();}
+function ciabattine(c){if(!run||run.day||!['play','wait','choice','slipper'].includes(mode)){restano=CIABATTE;cadute=[];return;}const n=CIABATTE-(run.tac||0);
+  while(restano>n){restano--;if(!calm)cadute.push({i:restano,t:AT});}restano=n;cadute=cadute.filter(k=>AT-k.t<.7&&k.i>=n);
+  for(let i=0;i<CIABATTE;i++){const x=287+i*21,ultima=n===1&&i===0;
+    if(i<n)ciabattina(c,x+(ultima?wob(34,1.8):0),662,-.25+(ultima?wob(27,.16):0),1,ultima?'#dc4b3c':'#4d84c8',ultima?'#b83a2e':'#3a68a6',ultima?'#7e2a22':'#2c4f86');
+    else{c.globalAlpha=.4;ciabattina(c,x,662,-.25,.85,'#fff6e6','#ecdaba','#c3a47d');c.globalAlpha=1;}}
+  for(const k of cadute){const q=(AT-k.t)/.7;c.globalAlpha=1-q;ciabattina(c,287+k.i*21+q*8,662+q*q*90,-.25+q*5,1.1,'#4d84c8','#3a68a6','#2c4f86');c.globalAlpha=1;}}
 function voce(c){const m=run?run.mood:0;
   if(mode!=='end'&&(ev('telefono')||ev('papa'))){bubble(c,ev('papa')?'C\'è papà!':'Pronto? Ciao!',292,42,ev('papa')?'#ffd56b':'#fff6e6');return;}
-  if(run&&mode!=='end'&&(m>0||run.day)){const t=['È pronto!','È pronto, sali!','Conto fino a tre!','UNO... DUE...'][Math.min(3,m)],pop=calm?1:1+.35*Math.exp(-moodT*7)*Math.cos(moodT*22);c.save();c.translate(300,60);c.scale(pop,pop);c.translate(-300+(m>1?wob(26,.7):0),-60);bubble(c,t,292,42,m>1?'#ffd56b':'#fff6e6');c.restore();}}
+  if(run&&mode!=='end'&&(m>0||run.day)){const t=['È pronto!','È pronto!','È pronto, sali!','Conto fino a tre!','UNO... DUE...','TRE!'][run.tac||0],pop=calm?1:1+.35*Math.exp(-moodT*7)*Math.cos(moodT*22);c.save();c.translate(300,60);c.scale(pop,pop);c.translate(-300+(m>1?wob(26,.7):0),-60);bubble(c,t,292,42,m>1?'#ffd56b':'#fff6e6');c.restore();}}
 function bubble(c,t,x,y,col){c.font='700 14px Fredoka,system-ui';const w=c.measureText(t).width+20,X=Math.min(W-6-w,x-w/2),h=24,k=6;
   const P=[X+k,y,X+w-k,y,X+w,y+k,X+w,y+h-k,X+w-k,y+h,x+12,y+h,x+9,y+h+9,x-1,y+h,X+k,y+h,X,y+h-k,X,y+k];c.save();c.translate(1.5,2.5);poly(c,P,'rgba(58,30,48,.28)');c.restore();poly(c,P,col);poly(c,[X+w,y+k,X+w,y+h-k,X+w-k,y+h,x+12,y+h,X+w-k-6,y+h-5],'#00000010');
   c.fillStyle='#3a2620';c.textAlign='left';c.fillText(t,X+10,y+17);}
@@ -785,8 +800,15 @@ function dogDraw(c){const still=save.ball==='gomitolo',d=still?-1:Math.cos(T*1.5
   const hy=still?0:Math.sin(ph*.5),H=q([[14,-42+hy],[28,-46+hy],[36,-38+hy],[45,-33+hy],[41,-27+hy],[27,-26+hy],[17,-30+hy]]),e=q([[30,-35+hy]])[0];foglio(2,H,ventaglio(e,H,[0,0,1,3,2,1,1],B));const mu=q([[36,-38+hy],[45,-33+hy],[41,-27+hy],[33,-29+hy]]);foglio(2.1,mu,[[mu,1,RETRO]]);const na=q([[42,-36+hy],[47,-33+hy],[42.5,-31+hy]]);foglio(2.2,na,[[na,1,'#3b2230']],{segno:1});
   const ey=q([[30,-40+hy],[33,-38+hy],[31,-35+hy],[28.5,-37+hy]]);foglio(2.2,ey,[[ey,1,'#3b2230']],{segno:1});const ea=q([[15,-43+hy],[26,-46+hy],[17+(still?0:Math.sin(ph)*2*sp),-24+hy]]);foglio(2.3,ea,[[ea,2,K],[[ea[0],ea[1],[lerp(ea[0][0],ea[2][0],.5),lerp(ea[0][1],ea[2][1],.5)]],0,K]]);
   if(ex||still){const l=q([[40,-27+hy],[45,-29+hy],[43,-21+hy]]);foglio(1.9,l,[[l,1,'#e8695e']]);}stendi(c,true);c.restore();}
-// ---- mirino e cartellini ----
-function reticle(c,x,y){const p=wob(6,1.5);for(const[w,col]of[[6,'#3a2620'],[3,'#ffd56b']]){c.strokeStyle=col;c.lineWidth=w;c.lineCap='round';c.beginPath();c.arc(x,y,14+p,0,TAU);for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){c.moveTo(x+a*(9+p),y+b*(9+p));c.lineTo(x+a*(21+p),y+b*(21+p));}c.stroke();}gem(c,x,y,2.6,2.6,'#fff6e6',6);}
+// ---- il dito che insegna il gesto, e i cartellini ----
+// il gesto da fare, mostrato prima del primo tiro: un dito parte dal pallone e striscia verso la porta
+function dito(c){const k=calm?.6:(AT%1.9)/1.9,q=clamp((k-.18)/.55,0,1),e=q*q*(3-2*q),P=t=>[195+t*26+Math.sin(t*Math.PI)*8,590-t*235],[x,y]=P(e);
+  c.save();c.globalAlpha=k<.1?k/.1:k>.85?(1-k)/.15:1;
+  for(let i=1;i<=9;i++){const t=i/10;if(t>e)break;const[a,b]=P(t);gem(c,a,b,2+t*3,2+t*3,'#fffaf0',6);}
+  c.translate(x,y);const z=k<.18?1.25-k/.18*.25:1;c.scale(z,z);c.rotate(-.35);
+  const M=[-6,0,-4,-4,0,-6,4,-4,6,0,6,20,11,19,17,23,19,31,17,45,12,54,-5,54,-13,42,-18,31,-14,27,-6,33];
+  c.save();c.translate(2,3);poly(c,M,'rgba(58,30,48,.3)');c.restore();poly(c,M,'#f6b98c');poly(c,[0,-6,4,-4,6,0,6,20,11,19,17,23,19,31,17,45,12,54,3,54,4,30,0,12],'#e6a174');
+  poly(c,[-6,52,13,52,14,66,-7,66],'#4fa3df');poly(c,[3,52,13,52,14,66,4,66],'#3b86bd');c.strokeStyle='#3a2620';c.lineWidth=1.6;c.lineJoin='round';c.beginPath();c.moveTo(M[0],M[1]);for(let i=2;i<M.length;i+=2)c.lineTo(M[i],M[i+1]);c.closePath();c.stroke();c.restore();}
 function tag(c,t,x,y){c.font='700 14px Fredoka,system-ui';const w=c.measureText(t).width+20,X=clamp(x-w/2,4,W-w-4),k=6,P=[X+k,y-12,X+w-k,y-12,X+w,y-6,X+w,y+6,X+w-k,y+12,X+k,y+12,X,y+6,X,y-6];c.save();c.translate(1.5,2.5);poly(c,P,'rgba(58,30,48,.28)');c.restore();poly(c,P,'#fff6e6');c.fillStyle='#3a2620';c.textAlign='left';c.fillText(t,X+10,y+5);}
 // ---- orologio delle animazioni ----
 let LITE=false,frameAt=0,frameMs=16; // se il telefono è lento si tolgono ombre lunghe e bagliori, mai la fluidità
@@ -799,7 +821,7 @@ function anim(dt){const now=performance.now(),el=now-frameAt;frameAt=now;if(el<2
     trail.push([s.x,s.y,s.z]);if(trail.length>9)trail.shift();}else trail=[];
   bulge.v+=(-190*bulge.a-9*bulge.v)*Math.min(dt,.02);bulge.a+=bulge.v*Math.min(dt,.02);
   for(const p of fx){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=1-3*dt;p.vy*=1-3*dt;p.l-=dt;}fx=fx.filter(p=>p.l>0);
-  const w=run?clamp(run.day?run.shots*.12:run.lies*.3+run.anger*.03,0,1):0;
+  const w=run?clamp(run.day?run.shots*.12:run.lies*.3+run.anger*.02,0,1):0;
   tapp=clamp(tapp+(chiusa()?1:-1)*(calm?1:dt*4),0,1);yell=Math.max(0,yell-dt);dusk=lerp(dusk,w,Math.min(1,dt*.8));
   keeperAnim(dt);mammaAnim(dt);bimboAnim(dt);}
 // la sera scende gol dopo gol, e le finestre si accendono
@@ -823,19 +845,14 @@ function draw(){
   if(vis&&sh&&by>=510)drawBall();
   if(vis&&!sh)drawBall();if(mode==='home')ball(c,205,441,19.5,save.ball,wob(1.3,.12));kidDraw(c);
   for(const p of fx){c.globalAlpha=clamp(p.l/p.m,0,1)*.75;gem(c,p.x,p.y,p.r*(1.6-p.l/p.m*.7),p.r*(1.3-p.l/p.m*.5),p.c,6,p.r);}c.globalAlpha=1;
-  evening(c);voce(c);
+  evening(c);voce(c);ciabattine(c);
   if(yell>0&&run)bubble(c,'Salgo subito!',kPos[0]+6,kPos[1]-214,'#fff6e6');
-  // mira: percorso, mirino e nome del bersaglio
+  // mira: solo i puntini della traiettoria
   if(mode==='play'&&!shot){
     const s=drag&&drag.length>2?aim(drag):null;
-    if(s){const{pts,end}=predict(s);
+    if(s){const{pts}=predict(s);
       pts.slice(0,Math.ceil(pts.length*(run.day?MIRA[0]:MIRA[gradino()]))).forEach((p,i)=>{const r=5.5-3*i/pts.length;c.fillStyle='rgba(58,30,48,.22)';c.beginPath();c.ellipse(p.x,p.y+2,r*.9,r*.35,0,0,TAU);c.fill();gem(c,p.x,p.y-p.z-6,r,r,'#fffaf0',6);});
-      const X=end.x,Y=GOAL_Y-end.z-4,inside=X>POST_L&&X<POST_R&&end.z<BAR;
-      if(run.goals===0){reticle(c,X,Y); // mirino e nome solo finché non hai segnato
-      const name=inside?(end.z>52&&(X<POST_L+32||X>POST_R-32)?'Sette':end.z<22?'Rasoterra':'In porta'):{piccione:'Piccione',nonna:'Nonna',mamma:'Finestra di mamma',finestra:'Finestra',balcone:'Balcone',muro:'Muro',tetto:'Tetto'}[target(X,GOAL_Y-end.z)];
-      tag(c,name+(Math.abs(s.bend)>30?' a giro':''),X,Math.max(56,Y-34));}
-    }else if(run&&run.shots===0&&!drag){const tour=[[130,255],[260,300],[108,96],[190,90],[195,270]],k=(T*.7)%tour.length,i=Math.floor(k),f=k-i,a=tour[i],b=tour[(i+1)%tour.length];
-      reticle(c,a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f);tag(c,'Trascina: il mirino va dove vuoi',195,694);}
+    }else if(run&&run.shots===0&&!drag){dito(c);tag(c,'Striscia il dito verso la porta',195,694);}
   }
   for(const p of confetti)poly(c,[p.x,p.y,p.x+7,p.y+2,p.x+2,p.y+8],p.c);
   if(slipper&&slipper.t>0){const k=clamp(slipper.t/.7,0,1),q=Math.max(0,slipper.t-.7),x=290-142*k+(q?Math.min(52,q*160):0),y=130+330*k-150*Math.sin(Math.PI*k)+(q?Math.min(150,q*q*900):0),land=y>=609;

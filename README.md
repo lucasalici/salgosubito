@@ -10,14 +10,14 @@ Calcio da cortile, d'estate, con un dito solo. Segni, la mamma ti chiama dalla f
 
 ## Come si gioca
 
-Trascina il dito: il mirino va dove vuoi, la curva del gesto dà l'effetto. Al rilascio parte il tiro.
+Striscia il dito verso la porta: i puntini mostrano la traiettoria, la curva del gesto dà l'effetto. Al rilascio parte il tiro.
 
 Dopo ogni gol scegli:
 
 - **Salgo**: la partita finisce e i punti sono tuoi.
 - **Ancora uno**: il moltiplicatore sale (x2, x3, x5), ma la mamma ti crede sempre meno e intanto si fa sera.
 
-La sua pazienza è l'unico orologio. Scende con il tempo e con gli errori: tapparella chiusa, ti chiama, insiste, ciabatta. Se arriva la ciabatta perdi i punti, ma i tappi restano tuoi.
+La sua pazienza è l'unico orologio. Scende con il tempo e con gli errori: hai cinque ciabattine, ne perdi una alla volta e quando finiscono la ciabatta vola. Se arriva la ciabatta perdi i punti, ma i tappi restano tuoi.
 
 In cortile capitano cose: l'auto del signor Pino, i panni della nonna, il cane Polpetta, il telefono che squilla, il pallone dal vicino, papà che rientra. Con i tappi si comprano palloni, scarpe e porte all'edicola, e c'è la sfida del giorno: cinque tiri uguali per tutti.
 
