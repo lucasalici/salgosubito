@@ -23,7 +23,7 @@ In cortile capitano cose: l'auto del signor Pino, i panni della nonna, il cane P
 
 ## Com'è fatto
 
-HTML, CSS e JavaScript puro, senza framework né build, in un solo `index.html`. La scena è disegnata su canvas in stile origami, musica ed effetti sono creati nel browser con la Web Audio API. Le voci sono registrate da Luca Salici e poi accelerate o rallentate, come si faceva con il nastro. Si installa sul telefono come app e i salvataggi restano sul dispositivo.
+HTML, CSS e JavaScript puro, senza framework né build, in un solo `index.html`. La scena è disegnata su canvas in stile origami, la musica è originale e gli effetti sono creati nel browser con la Web Audio API. Le voci sono registrate da Luca Salici e poi accelerate o rallentate, come si faceva con il nastro. Si installa sul telefono come app e i salvataggi restano sul dispositivo.
 
 I numeri della difficoltà sono in cima al codice.
 
