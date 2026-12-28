@@ -52,6 +52,7 @@ button.b:active{transform:translateY(3px);box-shadow:0 2px 0 #a8470f}
 button.b.alt{background:#f1e2c6;color:#3a2620;box-shadow:0 5px 0 #c8b28c}
 button.b small{display:block;font-weight:500;font-size:13px}
 .row{display:flex;gap:8px}
+.maglie{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.maglie .item{flex-direction:column;justify-content:flex-start;text-align:center;gap:4px;font-size:12px;line-height:1.15}.maglie .item span{flex:1}.maglie .item button{width:100%;min-width:0}
 .item{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;padding:7px 0;border-top:1px solid #0002;font-size:14px}
 .item button{border:0;border-radius:10px;padding:8px 10px;font:700 13px Fredoka,system-ui,sans-serif;background:#c4540f;color:#fff;min-width:78px;min-height:40px}
 .item button.on{background:#3f7a49}.item button:disabled{background:#eadcc0;color:#6b5646}
@@ -111,12 +112,49 @@ const SHOES={scarpe:{n:'Scarpe da calcio'},ciabatte:{n:'Ciabatte',d:'Più effett
 const GOALS={garage:{n:'Gesso sulla serranda'},zaini:{n:'Due zaini',d:'Come a scuola',p:10},stendino:{n:'Stendino',d:'Con i calzini',p:25},colori:{n:'Gessetti colorati',d:'Tre colori',p:15},omino:{n:'Il portiere disegnato',d:'Sulla serranda, per compagnia',p:30}};
 const VOICE={muto:{n:'Nessun telecronista'},zio:{n:'Lo zio competente',d:'Ha giocato, dice lui',p:15},navi:{n:'Il navigatore',d:'Ricalcola ogni errore',p:15},nonna:{n:'La nonna',d:'Tifa sempre per te',p:35}};
 const PARTY={salto:{n:'Braccia al cielo'},trenino:{n:'Il trenino',d:'Si festeggia in fila',p:35},aereo:{n:'L\'aeroplano',d:'Braccia larghe e giro del cortile',p:25},scivolata:{n:'La scivolata',d:'In ginocchio. Poveri pantaloni',p:40},inchino:{n:'L\'inchino alla mamma',d:'Lei non apprezza',p:50}};
-const SHOP=[['ball','Palloni',BALLS],['shoe','Ai piedi',SHOES],['goal','Porte',GOALS],['voice','Telecronisti',VOICE],['party','Esultanze',PARTY]];
+// ---- maglie: tutte inventate. [chiave, nome, prezzo, colore, secondo colore, disegno, maniche]
+const BIANCO='#fbf3e4';
+const MAGLIE={};
+[['azzurra','Azzurra a righe',0,'#4fa3df',BIANCO,'righe'],
+['rossa','Rosso pomodoro',5,'#d9473a',BIANCO,''],['verde','Verde basilico',5,'#46985a',BIANCO,''],['gialla','Giallo limone',5,'#f4c531','#2f4a72',''],['blu','Blu notte',5,'#33486f',BIANCO,''],['bianca','La canottiera buona',6,'#fbf3e4','#d9d2c2',''],['nera','Nero carbone',6,'#3b3040',BIANCO,''],['arancio','Arancia rossa',6,'#f08030',BIANCO,''],['rosa','Gomma da masticare',6,'#ee86a8',BIANCO,''],['viola','Viola melanzana',6,'#7a5796',BIANCO,''],
+['granata','Sugo della domenica',10,'#8c2f3c',BIANCO,'righe'],['zebrata','Strisce pedonali',10,'#fbf3e4','#3b3040','righe'],['anguria','Fetta d\'anguria',12,'#d9473a','#2c7a40','righe'],['ape','Ape furiosa',12,'#f4c531','#3b3040','cerchi'],['marinaio','Il marinaio',12,'#fbf3e4','#2f4a72','cerchi'],['caramella','La caramella',12,'#ee86a8','#fbf3e4','cerchi'],['bosco','Il bosco',12,'#46985a','#2c5b3a','cerchi'],
+['meta','Mezza e mezza',15,'#d9473a','#33486f','meta'],['ghiacciolo','Il ghiacciolo',15,'#8fd0ee','#ee86a8','meta'],['arlecchino','Arlecchino',18,'#d9473a','#46985a','quarti'],['scacchi','La tovaglia',18,'#fbf3e4','#d9473a','scacchi'],['dama','La dama',18,'#3b3040','#f4c531','scacchi'],
+['fascia','La fascia',20,'#fbf3e4','#d9473a','fascia'],['diagonale','La diagonale',20,'#33486f','#f4c531','diagonale'],['petto','La riga sul petto',20,'#46985a','#fbf3e4','petto'],['croce','L\'incrocio',22,'#fbf3e4','#2f4a72','croce'],['vu','La V',22,'#7a5796','#f4c531','vu'],['centrale','Il palo di mezzo',22,'#f08030','#3b3040','palo'],['spalle','Spalle larghe',22,'#4fa3df','#33486f','spalle'],
+['pois','I pois della nonna',25,'#d9473a','#fbf3e4','pois'],['coccinella','La coccinella',28,'#d9473a','#3b3040','pois'],['stella','La stellina',30,'#33486f','#ffd56b','stella'],['cuore','Cuore di mamma',30,'#fbf3e4','#d9473a','cuore'],['sole','Il solleone',30,'#4fa3df','#ffd56b','sole'],['fulmine','Il fulmine',35,'#3b3040','#ffd56b','fulmine'],['tappo','Il tappo gigante',35,'#46985a','#d9d2c2','tappo'],
+['dieci','Il numero 10',40,'#4fa3df','#fbf3e4','dieci'],['uno','Il numero 1',40,'#f4c531','#3b3040','uno'],['arcobaleno','L\'arcobaleno',60,'#d9473a','#fbf3e4','arcobaleno'],['pigiama','Il pigiama',45,'#bcd9ee','#7d9fc4','righine'],['oro','La maglia d\'oro',120,'#e8b23a','#fff0b8','stella']
+].forEach(([k,n,p,c,c2,m])=>MAGLIE[k]={n,p,c,c2,m,d:p?'':'Di serie'});
+// facce del disegno sul busto: u da spalla a spalla, v dal collo all'orlo
+function disegnoMaglia(o,P,F,dietro){const c=o.c2,m=o.disegno,q=(u0,v0,u1,v1,col=c)=>{F.push([[P(u0,v0),P(u0,v1),P(u1,v1),P(u1,v0)],(u0+u1)/2<.5?1:2,col]);},f=(pts,col=c,k=1)=>F.push([pts.map(([u,v])=>P(u,v)),k,col]),
+  tondo=(u,v,ru,rv,col=c,n=8)=>f(Array.from({length:n},(_,i)=>[u+ru*Math.cos(i*TAU/n),v+rv*Math.sin(i*TAU/n)]),col);
+  if(m==='righe')for(const u of[0,.4,.8])q(u,0,u+.2,1);
+  else if(m==='righine')for(const u of[.1,.3,.5,.7,.9])q(u-.03,0,u+.03,1);
+  else if(m==='cerchi')for(const v of[.14,.44,.74])q(0,v,.5,v+.15),q(.5,v,1,v+.15);
+  else if(m==='meta')q(.5,0,1,1);
+  else if(m==='quarti'){q(.5,0,1,.5);q(0,.5,.5,1);}
+  else if(m==='scacchi')for(let i=0;i<4;i++)for(let j=0;j<4;j++){if((i+j)%2)q(i/4,j/4,(i+1)/4,(j+1)/4);}
+  else if(m==='fascia')f([[0,0],[.3,0],[1,.8],[1,1],[.7,1],[0,.2]]);
+  else if(m==='diagonale')f([[0,0],[1,1],[0,1]]);
+  else if(m==='petto'){q(0,.28,.5,.52);q(.5,.28,1,.52);}
+  else if(m==='croce'){q(.4,0,.6,1);q(0,.3,.4,.48);q(.6,.3,1,.48);}
+  else if(m==='vu'){f([[0,.04],[.5,.46],[.5,.68],[0,.26]]);f([[1,.04],[.5,.46],[.5,.68],[1,.26]],c,2);}
+  else if(m==='palo')q(.33,0,.67,1);
+  else if(m==='spalle'){q(0,0,.5,.3);q(.5,0,1,.3);}
+  else if(m==='pois')for(const[u,v]of[[.2,.18],[.5,.34],[.8,.18],[.2,.52],[.8,.52],[.5,.68],[.2,.86],[.8,.86]])tondo(u,v,.09,.07,c,6);
+  else if(m==='stella')f(Array.from({length:10},(_,i)=>{const r=i%2?.13:.31,a=i*TAU/10-TAU/4;return[.5+r*Math.cos(a),.48+r*.8*Math.sin(a)];}));
+  else if(m==='cuore')f([[.5,.74],[.2,.46],[.22,.28],[.37,.24],[.5,.36],[.63,.24],[.78,.28],[.8,.46]]);
+  else if(m==='sole'){f(Array.from({length:16},(_,i)=>{const r=i%2?.2:.34,a=i*TAU/16;return[.5+r*Math.cos(a),.46+r*.8*Math.sin(a)];}));}
+  else if(m==='fulmine')f([[.58,.12],[.28,.52],[.47,.52],[.36,.88],[.74,.42],[.53,.42],[.7,.12]]);
+  else if(m==='tappo'){f(Array.from({length:20},(_,i)=>{const r=i%2?.28:.34,a=i*TAU/20;return[.5+r*Math.cos(a),.46+r*.8*Math.sin(a)];}));tondo(.5,.46,.18,.15,'#d9473a',10);}
+  else if(m==='dieci'){q(.24,.24,.36,.72);q(.48,.24,.8,.34);q(.48,.62,.8,.72);q(.48,.34,.58,.62);q(.7,.34,.8,.62);}
+  else if(m==='uno'){q(.45,.24,.58,.72);f([[.45,.24],[.45,.38],[.32,.42],[.32,.34]]);}
+  else if(m==='arcobaleno')['#f08030','#f4c531','#46985a','#4fa3df','#7a5796'].forEach((col,i)=>{const v=(i+1)/6;q(0,v,.5,v+1/6,col);q(.5,v,1,v+1/6,col);});
+}
+const SHOP=[['ball','Palloni',BALLS],['shirt','Maglie',MAGLIE],['shoe','Ai piedi',SHOES],['goal','Porte',GOALS],['voice','Telecronisti',VOICE],['party','Esultanze',PARTY]];
 const STICKERS={gol:'Il primo gol',sette:'Il sette',muro:'Sponda sul muro',giro:'Gol a giro',cane:'Il cane Polpetta',ciabatta:'La ciabatta'};
 const LINES={nonna:{goal:['Bravo a nonna!','Che piedi d\'oro!'],miss:['Non fa niente, tesoro','Era bello lo stesso']},zio:{goal:['Te l\'avevo detto io!','Questa è scuola mia'],miss:['Di piatto, dovevi','Ai miei tempi entrava']},navi:{goal:['Sei arrivato a destinazione','Proseguire così'],miss:['Ricalcolo...','Appena possibile, inversione']}};
 // ---- salvataggio ----
 const KEY='salgo-v1';
-let save={tappi:0,best:0,own:['classico','scarpe','garage','muto','salto'],ball:'classico',shoe:'scarpe',goal:'garage',voice:'muto',party:'salto',stk:[],day:{d:'',best:0},snd:true,mus:true,lez:0};
+let save={tappi:0,best:0,own:['classico','scarpe','garage','muto','salto'],ball:'classico',shoe:'scarpe',goal:'garage',voice:'muto',party:'salto',shirt:'azzurra',stk:[],day:{d:'',best:0},snd:true,mus:true,lez:0};
 try{Object.assign(save,JSON.parse(localStorage.getItem(KEY)||'{}'));}catch(e){}
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save));}catch(e){}};
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -444,6 +482,7 @@ const FIGURE={};
 function figurina(slot,k){const id=slot+k;if(FIGURE[id])return FIGURE[id];const o=document.createElement('canvas'),c=o.getContext('2d'),w=60,h=52,z=3;o.width=w*z;o.height=h*z;o.className='fig';c.scale(z,z);
   const vecchio=save[slot];save[slot]=k;const muro=(x,y,q)=>{c.scale(q,q);c.translate(-x,-y);c.drawImage(BG,0,0,W,H);};
   if(slot==='ball')ball(c,30,26,19,k,.5,.35);
+  else if(slot==='shirt')bimboDraw(c,pz({y:.12,a:[-9,0,0,0],b:[9,0,0,0]}),30,84,.72,{});
   else if(slot==='shoe')bimboDraw(c,pz({y:.55,a:[-13,0,0,0],b:[13,0,0,0]}),29,43,1.25,{});
   else if(slot==='goal'){muro(92,190,.291);goalFrame(c);}
   else if(slot==='voice'){if(k==='zio'){muro(320,197,1);zio(c);}else if(k==='nonna'){muro(160,55,1);nonna(c);}else if(k==='navi'){c.scale(1.35,1.35);telefonino(c,22,19.5);}
@@ -456,12 +495,12 @@ function figurina(slot,k){const id=slot+k;if(FIGURE[id])return FIGURE[id];const 
 function shop(){
   $('sT').textContent=save.tappi+' tappi. Si vincono solo giocando.';
   const l=$('list');l.textContent='';
-  for(const[slot,title,set]of SHOP){const h=document.createElement('p');h.innerHTML='<b>'+title+'</b>';l.append(h);
-    for(const k in set){const it=set[k],own=save.own.includes(k),on=save[slot]===k,d=document.createElement('div');d.className='item';
-      d.innerHTML='<span><b>'+it.n+'</b><br>'+(it.d||'Di serie')+'</span>';d.prepend(figurina(slot,k));const b=document.createElement('button');
+  for(const[slot,title,set]of SHOP){const h=document.createElement('p');h.innerHTML='<b>'+title+'</b>';l.append(h);let box=l;if(slot==='shirt'){box=document.createElement('div');box.className='maglie';l.append(box);}
+    for(const k in set){const it=set[k],own=save.own.includes(k)||it.p===0,on=save[slot]===k,d=document.createElement('div');d.className='item';
+      d.innerHTML='<span><b>'+it.n+'</b>'+(slot==='shirt'?'':'<br>'+(it.d||'Di serie'))+'</span>';d.prepend(figurina(slot,k));const b=document.createElement('button');
       b.textContent=on?'In uso':own?'Usa':it.p+' tappi';if(on)b.className='on';b.disabled=!own&&save.tappi<it.p;
-      b.onclick=()=>{if(!save.own.includes(k)){save.tappi-=it.p;save.own.push(k);}save[slot]=k;persist();SFX.tappi();const y=$('shop').scrollTop;shop();$('shop').scrollTop=y;};
-      d.append(b);l.append(d);}}
+      b.onclick=()=>{if(!own){save.tappi-=it.p;save.own.push(k);}save[slot]=k;persist();SFX.tappi();const y=$('shop').scrollTop;shop();$('shop').scrollTop=y;};
+      d.append(b);box.append(d);}}
   $('stk').innerHTML=Object.entries(STICKERS).map(([k,n])=>'<div class="'+(save.stk.includes(k)?'got">'+n:'">?')+'</div>').join('');
   show('shop');hud();
 }
@@ -593,6 +632,7 @@ function figura(k,o,f,sw){const P=v=>{const q=put(v);return[q[0],-q[1]];},Z=v=>p
   const[sl,sr]=wide(add(C,U,-4),CX,o.larga||17),[hl,hr]=wide(add(H,U,k.gambe?-6:-30),HX,(o.larga||17)+1.5),[nl,nr]=wide(add(C,U,2.5),CX,7.5),L=(p,q,t)=>[lerp(p[0],q[0],t),lerp(p[1],q[1],t)],Mt=L(nl,nr,.5),Mb=L(hl,hr,.5),out=[nl,sl,hl,Mb,hr,sr,nr],F=[];
   F.push([[Mt,nl,sl,hl,Mb],1,o.shirt],[[Mt,Mb,hr,sr,nr],2,o.shirt]);
   if(o.strisce){const n=5,top=t=>t<.28?L(sl,nl,t/.28):t>.72?L(nr,sr,(t-.72)/.28):L(nl,nr,(t-.28)/.44);for(let i=0;i<n;i+=2){const a=i/n,b=(i+1)/n;if(a<.5&&b>.5){F.push([[top(a),L(hl,hr,a),Mb,Mt],0,o.strisce],[[Mt,Mb,L(hl,hr,b),top(b)],2,o.strisce]);}else F.push([[top(a),L(hl,hr,a),L(hl,hr,b),top(b)],a<.5?1:2,o.strisce]);}}
+  if(o.disegno){const top=t=>t<.28?L(sl,nl,t/.28):t>.72?L(nr,sr,(t-.72)/.28):L(nl,nr,(t-.28)/.44);disegnoMaglia(o,(u,v)=>L(top(u),L(hl,hr,u),v),F,!front);}
   if(o.fasciaM)F.push([[L(sl,hl,.34),L(sl,hl,.62),L(Mt,Mb,.68),L(Mt,Mb,.42)],0,o.fasciaM],[[L(Mt,Mb,.42),L(Mt,Mb,.68),L(sr,hr,.62),L(sr,hr,.34)],2,o.fasciaM]);
   foglio(cz,out,F);
   // piega a tre quarti e angolo rovesciato in fondo
@@ -815,13 +855,14 @@ const BG=document.createElement('canvas');BG.width=W*2;BG.height=H*2;
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],mid3=(a,b,k)=>[lerp(a[0],b[0],k),lerp(a[1],b[1],k),lerp(a[2],b[2],k)];
 const CAM=.2;
 const VESTI={shirt:'#4fa3df',strisce:RETRO,sleeve:'#4fa3df',shorts:'#34527f',banda:1,socks:RETRO,fascia:'#4fa3df',boots:'#2f4a72',skin:'#f6b98c',hair:'#80503a',taglio:'ciuffi',larga:17};
+function vestiMaglia(){const t=MAGLIE[save.shirt]||MAGLIE.azzurra;return{shirt:t.c,sleeve:t.c,strisce:null,c2:t.c2,disegno:t.m,fascia:t.c};}
 // cosa porta ai piedi: colore, mezza larghezza, punta, altezza
 const PIEDI={scarpe:{},ciabatte:{boots:'#3f86d6',ps:[6.6,17,5]},calzini:{boots:'#fbf3e4',ps:[5,12,8]},pinne:{boots:'#ff8a3c',ps:[10.5,32,5]},velcro:{boots:'#d9473a',ps:[6.6,15,12]}};
 function bimbo(p,f={},sway=[0,0,0]){const ax=y=>[[Math.cos(y),0,-Math.sin(y)],[Math.sin(y),0,Math.cos(y)]],U=norm([p.l[1]*Math.cos(p.tc)+p.l[0]*Math.sin(p.tc)*.6,1,p.l[0]]),fr=y=>{const z=ax(y)[1],Z=norm(add(z,U,-dot3(z,U)));return[cross(U,Z),Z];};
   const H=add(p.h,[0,4,0]),C=add(H,U,41),[HX,HZ]=fr(p.ty),[CX,CZ]=fr(p.tc);
   const gambe=[0,1].map(d=>{const sd=d?1:-1,F=d?p.b:p.a,a=add(add(H,HX,sd*8.6),U,-3),[k,an]=bend(a,[F[0],F[1]+6,F[2]],30,29,add(HZ,HX,sd*.22)),[X,Z0]=ax(p.ty+sd*.3),cp=Math.cos(F[3]||0),sp=Math.sin(F[3]||0),Zf=[Z0[0]*cp,-sp,Z0[2]*cp];return{a,k,an,sd,X,Y:cross(Zf,X),Zf};});
   const braccia=[0,1].map(d=>{const sd=d?1:-1,a=add(add(C,CX,sd*15.5),U,-6.5),h0=add(d?p.q:p.r,[0,4,0]),[e,h]=bend(a,h0,20,20,add(add(CX.map(v=>v*sd*.75),CZ,-.65),[0,1,0],-.7+(h0[1]>C[1]+8?.9:0)));return{a,e,h};});
-  figura({H,C,U,HX,CX,HZ,CZ,gambe,braccia,O:add(add(C,U,28),CZ,5+p.l[0]*5),psi:p.y+p.tc+p.hd[0],pitch:p.hd[1]+p.l[0]*.35,roll:-(p.hd[2]+p.l[1]*.6)*Math.sign(Math.cos(p.y)||1)},{...VESTI,...PIEDI[save.shoe]},f,sway);}
+  figura({H,C,U,HX,CX,HZ,CZ,gambe,braccia,O:add(add(C,U,28),CZ,5+p.l[0]*5),psi:p.y+p.tc+p.hd[0],pitch:p.hd[1]+p.l[0]*.35,roll:-(p.hd[2]+p.l[1]*.6)*Math.sign(Math.cos(p.y)||1)},{...VESTI,...vestiMaglia(),...PIEDI[save.shoe]},f,sway);}
 // ---- pose. h bacino, ty/tc torsione di anche e petto, l inclinazione, hd testa, r/q mani, a/b piedi (con la punta), y dove guarda il corpo, o spostamento ----
 const RITTO={h:[0,56,0],ty:0,tc:0,l:[.03,0],hd:[0,0,0],r:[-27,61,5],q:[27,61,5],a:[-10,0,0,0],b:[10,0,0,0],y:Math.PI,o:[0,0],up:0,sq:0};
 const BK={};for(const k in RITTO)BK[k]=Array.isArray(RITTO[k])?RITTO[k].slice():RITTO[k];
