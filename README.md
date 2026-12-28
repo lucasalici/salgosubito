@@ -10,7 +10,7 @@ Calcio da cortile, d'estate, con un dito solo. Segni, la mamma ti chiama dalla f
 
 ## Come si gioca
 
-Striscia il dito verso la porta: i puntini mostrano la traiettoria, la curva del gesto dà l'effetto. Al rilascio parte il tiro.
+Porta il dito dal pallone al punto in cui vuoi tirare: il pallone rifà la stessa strada. Dito veloce, tiro forte. Curvi il dito, curva il pallone.
 
 Dopo ogni gol scegli:
 
