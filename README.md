@@ -19,7 +19,7 @@ Dopo ogni gol scegli:
 
 La sua pazienza è l'unico orologio. Scende con il tempo e con gli errori: hai cinque ciabattine, ne perdi una alla volta e quando finiscono la ciabatta vola. Se arriva la ciabatta perdi i punti, ma i tappi restano tuoi.
 
-In cortile capitano cose: l'auto del signor Pino, i panni della nonna, il cane Polpetta, il telefono che squilla, il pallone dal vicino, papà che rientra. Con i tappi si comprano palloni, scarpe e porte all'edicola, e c'è la sfida del giorno: cinque tiri uguali per tutti.
+In cortile capitano cose: l'auto del signor Pino, i panni della nonna, il cane Polpetta, il telefono che squilla, il pallone dal vicino, papà che rientra. Con i tappi si comprano all'edicola palloni, scarpe, porte di gesso, telecronisti ed esultanze, e c'è la sfida del giorno: cinque tiri uguali per tutti.
 
 ## Com'è fatto
 
