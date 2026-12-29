@@ -81,8 +81,8 @@ button.b.alt{background:linear-gradient(170deg,#f8ebd2 0 50%,#ecdaba 50%);box-sh
 <div class="over" id="choice"><div class="card"><h2 id="cTit">Gol!</h2><p id="cTxt"></p>
 <button class="b" id="bMore">Ancora uno<small id="sMore"></small></button>
 <button class="b alt" id="bUp">Salgo<small id="sUp"></small></button></div></div>
-<div class="over" id="end"><div class="card"><h2 id="eTit"></h2><p id="eTxt"></p>
-<button class="b" id="bAgain">Ancora una partita</button>
+<div class="over" id="end"><div class="card"><h2 id="eTit"></h2><p id="eTxt"></p><canvas id="eTrack" style="width:100%;margin-top:4px" role="img" aria-label="Gol fatti e tappe"></canvas><p id="eMan" style="font-weight:700"></p>
+<button class="b" id="bAgain">Ancora una partita<small id="sAgain"></small></button>
 <div class="row"><button class="b alt" id="bShare">Scheda</button><button class="b alt" id="bHome">Cortile</button></div></div></div>
 <div class="over" id="shop" style="justify-content:flex-start;top:48px;padding-top:0"><div class="card"><h2>Edicola</h2><p id="sT"></p><div id="list"></div><h2 style="margin-top:12px">Figurine</h2><div class="stk" id="stk"></div><button class="b" id="bClose">Torna in cortile</button></div></div>
 <div class="over" id="share" style="justify-content:center"><div class="card"><img id="sImg" alt="Scheda del risultato"><p>Tieni premuto sull'immagine per salvarla.</p><button class="b alt" id="bBack">Indietro</button></div></div>
@@ -91,14 +91,21 @@ button.b.alt{background:linear-gradient(170deg,#f8ebd2 0 50%,#ecdaba 50%);box-sh
 'use strict';
 // ---- numeri da ritoccare ----
 const W=390,H=720,GOAL_Y=330,POST_L=105,POST_R=285,BAR=95,SPOT={x:195,y:600};
-const CAR_AT=2,PANNI_AT=4,CANE_AT=6;           // gol dopo i quali entra un ostacolo
+const CAR_AT=2,PANNI_AT=4,CANE_AT=6;           // Sfida del giorno: quando entra un ostacolo
+const OSTACOLI={car:[[2,5],[16,99]],panni:[[6,10]],cane:[[11,15],[18,99]]}; // partita: da quale gol a quale gol c'è un ostacolo
+const TAPPE=[5,10,15],TAPPA=['Cortile','Tramonto','Lampioni','Notte'],AL=['','al tramonto','ai lampioni','a notte'],FINO=['','fino al tramonto','fino ai lampioni','fino a notte'];
+const RESTO=[2,1,1],SICURI=.5;                // a ogni tappa: ciabattine restituite, parte dei punti messa al sicuro
+const PORTIERE=[0,.4,.8,1.2,1.6,3,4.2,5.2,6.2,7,7.2,7.8,8]; // quanto è bravo il portiere, gol per gol: a ogni tappa rifiata
+const TARDI=[0,.1,.03,.05],PRONTO=[0,.02,.07,.06]; // secondi: ritardo del portiere abbagliato, al buio, con la torcia altrove; anticipo quando invece ti vede bene
+const LAMPIONE=[2.1,1.2],TORCIA=[1.2,78,48];    // secondi di luce e di buio; torcia: velocità, ampiezza, mezza larghezza
+const TAPPI_GOL=[2,3,4,5],PREMIO=[3,5,8];       // tappi per gol in ogni tappa, premio quando ci arrivi
 const CAR_K=1.5,CAR_X=-34;                      // grandezza e posizione dell'auto, disegno e urto insieme (il retro resta fuori dallo schermo)
 const PALLA=16;                                 // raggio del pallone sul punto di tiro; più lontano si riduce con la prospettiva
 const PAZIENZA=20;                              // secondi perché cada una ciabattina, da sola
 const CIABATTE=5,UMORE=[0,1,1,2,2,3];           // tacche di pazienza; per ognuna, quanto è arrabbiata la mamma
 const URLO={1:1,3:2,4:3,5:3};                   // quale frase grida a ogni tacca
-const BUGIA2=.7;                                // quanto ci crede la seconda volta (in tacche)
-const MULTS=[1,2,3,5];                           // moltiplicatore, per gradino
+const BUGIA2=.7,BUGIA3=.4;                      // quanto ci crede la seconda volta e dalla terza in poi (in tacche)
+const MULTS=[1,2,3,5,5,6,6,6,6,6,8,8,8,8,8,10]; // moltiplicatore, gol per gol
 const GESTO=[350,1700],VOLO=[.94,.56];          // velocità del dito (piano, forte) e secondi che la palla impiega ad arrivare
 const EFFETTO=1.5,STORTO=9;                     // quanto curva la palla rispetto al dito; sotto STORTO il dito è solo un po' storto
 const INGANNO=[1.7,.13];                        // quanto il portiere ci casca sui tiri a giro, e quanto impara a ogni gol
@@ -107,7 +114,7 @@ const ANTICIPO=.05;                             // secondi di anticipo del porti
 const BONUS={'La finestra!':[75,1],'Sul balcone!':[50,1],'Il piccione! +150':[0,2]}; // punti, tappi
 const DAY_SHOTS=5;
 // effetti dell'edicola (spenti nella Sfida del giorno)
-const EFF={lente:.75,veloci:1.25,tiroLento:1.1,pocoGiro:.75,gallinaRitardo:.06,gallinaPunti:10,trenino:1.2,treninoCiabatta:.5,stendinoPara:6};
+const EFF={lente:.75,veloci:1.25,tiroLento:1.1,pocoGiro:.75,gallinaRitardo:.02,velcroRitardo:.02,gallinaPunti:10,trenino:1.2,treninoCiabatta:.5,stendinoPara:6};
 // cambio di listino: i tappi messi da parte crescono quanto il catalogo (da 1097 a 2275)
 // e bastano almeno per tutto quello che prima si poteva comprare: [prezzo di prima]:prezzo di oggi
 const LISTINO=2,CAMBIO=2275/1097,SOGLIE={3:10,4:10,5:10,6:15,8:20,9:20,10:20,11:25,13:25,14:30,15:30,18:35,20:40,23:45,25:50,28:55,30:60,35:70,60:100};
@@ -115,7 +122,7 @@ const PORTONE={x:68,w:48,h:68};                   // da qui esce il portiere qua
 const PASSO_PORTA=150,T_SOGLIA=.35,T_ANTA=.25,PASSO_CASA=140; // px/s verso il portone, secondi per varcarlo e per aprirlo, px/s massimi in porta
 const EVENTI=true;                              // false per provare solo tiro, pazienza e scelta
 const P_PAPA=.5,P_TELEFONO=.2,P_VUOTA=.18,T_TELEFONO=6,T_VICINO=3.5,P_TORNA=.7;
-const BALLS={classico:{n:'Pallone di cuoio'},arancio:{n:'Pallone arancione',d:'Si vede da lontano',p:10},anguria:{n:'Anguria',d:'Lenta, il portiere arriva meno lontano',p:40,g:1},gomitolo:{n:'Gomitolo',d:'Il cane resta incantato',p:30,g:1},carta:{n:'Carta e scotch',d:'Vola un po\' storto',p:20,g:1},mondo:{n:'Mappamondo',d:'Curva molto di più',p:55,g:1},arancino:{n:'L\'arancino',d:'Fritto',p:20},mozzarella:{n:'La mozzarella',d:'Gocciola',p:25},spaiati:{n:'Calzini arrotolati',d:'Quelli spaiati',p:10},mollica:{n:'Palla di mollica',d:'Da tavola',p:15},luna:{n:'La luna',d:'In prestito',p:70}};
+const BALLS={classico:{n:'Pallone di cuoio'},arancio:{n:'Pallone arancione',d:'Si vede da lontano',p:10},anguria:{n:'Anguria',d:'+ Il portiere arriva meno lontano. − Tiro molto lento',p:40,g:1},gomitolo:{n:'Gomitolo',d:'Il cane resta incantato',p:30,g:1},carta:{n:'Carta e scotch',d:'Vola un po\' storto',p:20,g:1},mondo:{n:'Mappamondo',d:'Curva molto di più',p:55,g:1},arancino:{n:'L\'arancino',d:'Fritto',p:20},mozzarella:{n:'La mozzarella',d:'Gocciola',p:25},spaiati:{n:'Calzini arrotolati',d:'Quelli spaiati',p:10},mollica:{n:'Palla di mollica',d:'Da tavola',p:15},luna:{n:'La luna',d:'In prestito',p:70}};
 const SHOES={scarpe:{n:'Scarpe da calcio'},ciabatte:{n:'Ciabatte',d:'Più effetto',p:20,g:1},calzini:{n:'Calzini e basta',d:'Più effetto, tiro più lento',p:20,g:1},pinne:{n:'Pinne',d:'Mai sopra la traversa',p:45,g:1},velcro:{n:'Scarpe col velcro',d:'Il portiere parte in ritardo',p:60,g:1}};
 const GOALS={garage:{n:'Gesso sulla serranda'},zaini:{n:'Due zaini',d:'Come a scuola',p:10},stendino:{n:'Stendino',d:'+ Il sette vale doppio. − Il portiere arriva più lontano',p:25,g:1},colori:{n:'Gessetti colorati',d:'Tre colori',p:20},omino:{n:'Il portiere disegnato',d:'Sulla serranda, per compagnia',p:30},sedie:{n:'Due sedie',d:'Della cucina',p:15},lavatrici:{n:'Due lavatrici',d:'Con l\'oblò',p:35},dormiglione:{n:'Lo zio che dorme',d:'Disegnato col gesso',p:30}};
 const VOICE={muto:{n:'Nessun telecronista'},zio:{n:'Lo zio competente',d:'Ha giocato, dice lui',p:20},navi:{n:'Il navigatore',d:'Ricalcola ogni errore',p:20},nonna:{n:'La nonna',d:'Tifa sempre per te',p:35},portinaia:{n:'La portinaia',d:'+ Un tappo in più a gol. − Ciabattine più veloci',p:25,g:1},pappagallo:{n:'Il pappagallo',d:'Ripete, male',p:30},frutta:{n:'Il fruttivendolo',d:'Col megafono',p:25}};
@@ -167,7 +174,7 @@ const STICKERS={gol:'Il primo gol',sette:'Il sette',muro:'Sponda sul muro',giro:
 const LINES={portinaia:{goal:['Lo dico a tutto il palazzo','Visto, visto'],miss:['Lo sapevo io','Domani ne parliamo']},pappagallo:{goal:['Gol! Gol! Craa!','Bravooo! Craa!'],miss:['Sali! Sali! Craa!','Disgraziato! Craa!']},frutta:{goal:['Freschissimo!','Gol a chilometro zero!'],miss:['Sbucciato!','Oggi sono acerbi']},nonna:{goal:['Bravo a nonna!','Che piedi d\'oro!'],miss:['Non fa niente, tesoro','Era bello lo stesso']},zio:{goal:['Te l\'avevo detto io!','Questa è scuola mia'],miss:['Di piatto, dovevi','Ai miei tempi entrava']},navi:{goal:['Sei arrivato a destinazione','Proseguire così'],miss:['Ricalcolo...','Appena possibile, inversione']}};
 // ---- salvataggio ----
 const KEY='salgo-v1';
-let save={tappi:0,best:0,own:['classico','scarpe','garage','muto','salto'],ball:'classico',shoe:'scarpe',goal:'garage',voice:'muto',party:'salto',shirt:'azzurra',head:'nulla',sotto:'corti',yard:'vuoto',stk:[],day:{d:'',best:0},snd:true,mus:true,lez:0};
+let save={tappi:0,best:0,own:['classico','scarpe','garage','muto','salto'],ball:'classico',shoe:'scarpe',goal:'garage',voice:'muto',party:'salto',shirt:'azzurra',head:'nulla',sotto:'corti',yard:'vuoto',stk:[],day:{d:'',best:0},snd:true,mus:true,lez:0,lontano:0,tap:[0,0,0,0],mis:{k:0,p:0}};
 try{Object.assign(save,JSON.parse(localStorage.getItem(KEY)||'{}'));}catch(e){}
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save));}catch(e){}};
 if(save.listino!==LISTINO){const t=save.tappi;
@@ -300,9 +307,28 @@ const $=id=>document.getElementById(id);
 const show=id=>{for(const o of document.querySelectorAll('.over'))o.classList.toggle('on',o.id===id);};
 const today=()=>new Date().toLocaleDateString('sv');
 function seeded(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296;};}
-function start(day){run={day,pot:0,goals:0,mood:0,tac:0,anger:0,lies:0,tappi:0,shots:0,phase:0,ev:null,fatti:{},visto:0,pending:false,ball:null,ultimo:false};yell=0;if(day){const r=seeded(today());run.seq=[...Array(DAY_SHOTS)].map(()=>r()*6.28);run.phase=run.seq[0];}
+function start(day){run={day,pot:0,goals:0,mood:0,tac:0,anger:0,lies:0,tappi:0,shots:0,phase:0,ev:null,fatti:{},visto:0,pending:false,ball:null,sicuri:0,daT:T,mis:0};yell=0;if(!day){if(save.mis.p>=MIS_PARTITE)nuovaMissione();save.mis.p++;persist();}if(day){const r=seeded(today());run.seq=[...Array(DAY_SHOTS)].map(()=>r()*6.28);run.phase=run.seq[0];}
   mode='play';shot=null;msg=null;bolle={};slipper=null;party=0;show('');say(day?'Cinque tiri. Uguali per tutti.':'Ancora un gol, poi sali.');hud();}
 const level=()=>run?(run.day?run.shots*2:run.goals):0;
+// ---- tappe: tramonto, lampioni, notte. Nella Sfida del giorno non ci sono
+const fase=()=>!run||run.day?0:TAPPE.filter(t=>run.goals>=t).length;
+const bravura=()=>!run?0:run.day?level():PORTIERE[Math.min(PORTIERE.length-1,run.goals)];
+const sole=()=>run.goals%2?1:-1;                // da che lato batte: cambia a ogni gol
+function lampione(){if(!run)return 1;const G=LAMPIONE[0]+LAMPIONE[1],t=(T-run.daT)%G;return Math.min(clamp(t/.3,0,1),clamp((LAMPIONE[0]+.15-t)/.3,0,1));} // 1 acceso, 0 spento, si spegne piano
+const torcia=()=>!run?195:195+Math.sin((T-run.daT)*TORCIA[0])*TORCIA[1];
+// il portiere partirà in ritardo su un tiro diretto lì, adesso?
+function distratto(x){const f=fase();return f===1?(x-195)*sole()>0:f===2?lampione()<.5:f===3?Math.abs(x-torcia())>TORCIA[2]:false;}
+function arrivoTappa(){const i=TAPPE.indexOf(run.goals);if(i<0||run.day)return;run.calma=run.tac<=1;
+  run.anger=Math.max(0,run.anger-RESTO[i]);run.lies=Math.min(run.lies,1);umore();run.sicuri=Math.round(run.pot*SICURI/10)*10;run.tappi+=PREMIO[i];run.daT=T;run.nuova=i+1;}
+// ---- una missione a partita: resta finché non riesce, dopo MIS_PARTITE prove cambia da sola
+const MIS_PARTITE=5;
+const MISSIONI=[{t:'Segna di sponda',p:5,ok:s=>s.muro},{t:'Fai due gol a giro',n:2,p:4,ok:s=>Math.abs(s.bend)>40},{t:'Segna rasoterra',p:3,ok:s=>s.H<16},{t:'Fai quattro gol di fila',n:4,p:4,ok:()=>1,fila:1},
+  {t:'Colpisci il piccione',p:5,piccione:1},{t:'Segna in alto nell\'angolo',p:4,ok:s=>angolino(s)},{t:'Fai due gol con tiri lenti',n:2,p:5,ok:s=>s.f<.35},{t:'Arriva al tramonto con quattro ciabattine',p:5,ok:()=>run.goals===5&&run.calma}];
+const missione=()=>MISSIONI[save.mis.k%MISSIONI.length];
+const angolino=s=>s.z>52&&(s.x<POST_L+32||s.x>POST_R-32);
+function nuovaMissione(){save.mis={k:(save.mis.k+1)%MISSIONI.length,p:0};}
+function provaMissione(s,colpo){if(run.day||run.fatta)return'';const m=missione();if(m.piccione?colpo!=='piccione':!s||!m.ok(s))return'';run.mis++;if(run.mis<(m.n||1))return'';
+  run.fatta=m.t;run.tappi+=m.p;nuovaMissione();persist();return'Missione fatta! +'+m.p+' tappi';}
 const gradino=()=>Math.min(MULTS.length-1,run.goals);
 const mult=()=>MULTS[gradino()];
 // la pazienza: 0 finestra chiusa, 1 chiama, 2 insiste, 3 ciabatta
@@ -314,7 +340,7 @@ function spazientisci(d){if(ev('telefono'))return;const prima=run.tac||0;d*=(ha(
 function bugia(){run.lies++;let r;
   if(run.lies===1){run.anger=0;r='La mamma ci crede';}
   else if(run.lies===2){run.anger=Math.max(0,run.anger-BUGIA2);r='Ci crede a metà';}
-  else r='Non ci crede più';
+  else{run.anger=Math.max(0,run.anger-BUGIA3);r='Ci crede poco';}
   umore();yell=1.6;return r;}
 let bolle={};
 function fumetto(chi,t,d=1.8){if(t)bolle[chi]={t,left:d};}
@@ -328,9 +354,9 @@ const ev=k=>!!(run&&run.ev&&run.ev.k===k);
 function evento(){run.pending=false;
   if(run.ev&&run.ev.t>0){run.pending=true;return;}
   run.ev=null;if(!EVENTI||run.day||run.goals<1)return;
-  if([CAR_AT,PANNI_AT,CANE_AT].includes(run.goals)&&run.visto!==run.goals){run.visto=run.goals;return;} // il turno è dell'ostacolo nuovo
+  if((TAPPE.includes(run.goals)||novita())&&run.visto!==run.goals){run.visto=run.goals;return;} // il turno è dell'ostacolo nuovo
   const lancia=(k,t,titolo,sotto,extra)=>{run.ev={k,t,...extra};run.fatti[k]=1;say(titolo,2.2,sotto);};
-  if(run.mood===2&&!run.fatti.papa&&Math.random()<P_PAPA){lancia('papa',0,'È rientrato papà!','Ti resta un solo tiro');SFX.porta();dice('papa',.4);fumetto('papa','Sono a casa!',2.2);}
+  if(run.mood===2&&!run.fatti.papa&&Math.random()<P_PAPA){lancia('papa',0,'È rientrato papà!','Un solo tiro. Se segni, resta a guardare');SFX.porta();dice('papa',.4);fumetto('papa','Sono a casa!',2.2);}
   else if(run.mood>=1&&!run.fatti.telefono&&Math.random()<P_TELEFONO){lancia('telefono',T_TELEFONO,'Driiin!','La mamma va a rispondere');SFX.ring();dice('tel',1.4);}
   else if(run.goals>=2&&!run.fatti.vuota&&Math.random()<P_VUOTA)lancia('vuota',0,'Il portiere sale','Aspetta che esca');}
 function vicino(){if(!EVENTI||(run.ev&&run.ev.t>0)||mode!=='play')return;run.ev={k:'vicino',t:T_VICINO,torna:Math.random()<P_TORNA};say('Dal vicino!',1.8,'Aspetta che la ributti');}
@@ -340,7 +366,9 @@ function scade(){const e=run.ev;run.ev=null;if(e.k!=='vicino')return;
 // x = destra/sinistra, y = profondità sul terreno, z = altezza. La porta e il muro stanno a y = GOAL_Y.
 const G=900;
 const ostacoli=()=>run&&run.day?(run.shots-(shot?1:0))*2:level(); // nella sfida entrano tra un tiro e l'altro, mai a palla in volo
-const carOn=()=>ostacoli()>=CAR_AT, panniOn=()=>ostacoli()>=PANNI_AT, caneOn=()=>ostacoli()>=CANE_AT;
+const inScena=k=>OSTACOLI[k].some(([a,b])=>run.goals>=a&&run.goals<b),ce=(k,n)=>!!run&&(run.day?ostacoli()>=n:inScena(k));
+const carOn=()=>ce('car',CAR_AT), panniOn=()=>ce('panni',PANNI_AT), caneOn=()=>ce('cane',CANE_AT);
+const novita=()=>Object.keys(OSTACOLI).find(k=>OSTACOLI[k].some(o=>o[0]===run.goals)); // l'ostacolo che entra proprio adesso
 const sheets=()=>[0,1].map(i=>({x:195+Math.sin(T*(.7+i*.25)+i*3)*130-28,w:56}));
 const dogX=()=>ha('ball','gomitolo')?340:195+Math.sin(T*1.5)*170;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -389,7 +417,7 @@ function move(s,h){
 }
 let scia=null; // il segno di gesso lasciato dal dito
 function shoot(pts){
-  const s=aim(pts);if(!s)return;shot=s;scia={pts,l:.55};run.shots++;run.pending=true;if((save.lez||0)<LEZIONI.length){save.lez=(save.lez||0)+1;persist();}SFX.kick(s.f);hud();
+  const s=aim(pts);if(!s)return;s.tardi=distratto(s.tx)?TARDI[fase()]:-PRONTO[fase()];shot=s;scia={pts,l:.55};run.shots++;run.pending=true;if((save.lez||0)<LEZIONI.length){save.lez=(save.lez||0)+1;persist();}SFX.kick(s.f);hud();
 }
 function fail(s,why){if(s.result)return;s.result=why;miss(why,s);}
 function segna(s){if(!run)return;(run.segni=run.segni||[]).push({x:s.x,y:GOAL_Y-Math.max(10,s.z),a:Math.random()*6.3});dust(s.x,GOAL_Y-s.z,10,'#fffaf0',.9);}
@@ -397,11 +425,11 @@ function win(s){if(s.result)return;s.result='gol';scored();}
 // quanto è alta l'auto in quel punto: abitacolo, parabrezza, cofano
 function altaAuto(x){const u=(x-CAR_X)/CAR_K;return CAR_K*(u<106?66:u<143?lerp(66,43,(u-106)/37):u<168?41:-9);}
 // il portiere ci arriva?
-function presoDa(kx,x,z){const reach=(z<45?27:21)+Math.min(8,level())-(ha('ball','anguria')?10:0)+(ha('goal','stendino')?EFF.stendinoPara:0),ex=(x-kx)/reach,ez=(z-30)/54;return ex*ex+ez*ez<1;}
+function presoDa(kx,x,z){const reach=(z<45?27:21)+Math.min(8,bravura())-(ha('ball','anguria')?10:0)+(ha('goal','stendino')?EFF.stendinoPara:0),ex=(x-kx)/reach,ez=(z-30)/54;return ex*ex+ez*ez<1;}
 // dove crede che arrivi: prolunga dritto quello che vede, quindi un tiro a giro lo porta dalla parte sbagliata
-function legge(s){const p=clamp((SPOT.y-s.y)/(SPOT.y-GOAL_Y),0,1),e=!s.volo?s.x+s.vx*Math.max(0,s.y-GOAL_Y)/Math.max(60,-s.vy):s.muro?(s.tx<14?28-s.tx:s.tx>376?752-s.tx:s.tx):s.tx+s.bend*4*(1-p)**2*Math.max(.5,INGANNO[0]-INGANNO[1]*level());return clamp(e,POST_L+18,POST_R-18);}
-function passo(kx,s,h){if(s.t<ritardo()||ev('vuota'))return kx;const v=(PASSO_P[0]+Math.min(8,level())*PASSO_P[1])*h;return kx+clamp(legge(s)-kx,-v,v);}
-const ritardo=()=>.34-(run&&run.day?Math.min(.2,level()*.028):run?gradino()*ANTICIPO:0)+(ha('shoe','velcro')?.09:0)+(ha('yard','gallina')?EFF.gallinaRitardo:0);
+function legge(s){const p=clamp((SPOT.y-s.y)/(SPOT.y-GOAL_Y),0,1),e=!s.volo?s.x+s.vx*Math.max(0,s.y-GOAL_Y)/Math.max(60,-s.vy):s.muro?(s.tx<14?28-s.tx:s.tx>376?752-s.tx:s.tx):s.tx+s.bend*4*(1-p)**2*Math.max(.5,INGANNO[0]-INGANNO[1]*bravura());return clamp(e,POST_L+18,POST_R-18);}
+function passo(kx,s,h){if(s.t<ritardo()||ev('vuota'))return kx;const v=(PASSO_P[0]+Math.min(8,bravura())*PASSO_P[1])*h;return kx+clamp(legge(s)-kx,-v,v);}
+const ritardo=()=>.34-(run&&run.day?Math.min(.2,level()*.028):run?Math.min(3,bravura())*ANTICIPO:0)+(shot&&shot.tardi||0)+Math.max(ha('shoe','velcro')?EFF.velcroRitardo:0,ha('yard','gallina')?EFF.gallinaRitardo:0);
 function collide(s,py){
   const cross=Y=>py>Y&&s.y<=Y;
   if(!s.result){
@@ -450,12 +478,13 @@ const SUONO={'I vetri!':'vetri','Antifurto!':'antifurto','Nel lenzuolo!':'lenzuo
 function miss(why,s){
   const riga=why==='Palo!'||why==='Traversa!';if(riga){SFX.serranda();segna(s);}
   if(SUONO[why])SFX[SUONO[why]]();SFX.miss();
-  const v=LINES[save.voice],sub=why!=='Parata!'?'':s.f<.3&&Math.abs(s.x-s.kx)>=30?'Tiro lento: ci è arrivato':Math.abs(s.x-s.kx)<30?'Era proprio lì':'';if(v)fumetto(save.voice,v.miss[run.shots%2]);if(riga)fumetto('portiere','Fuori!',1.4);if(why==='I vetri!')fumetto('mamma','Disgraziato!');if(s&&s.dog)fumetto('cane','Bau!',1.2);
+  const v=LINES[save.voice],sub=why!=='Parata!'?'':s.f<.3&&Math.abs(s.x-s.kx)>=30?'Tiro lento: ci è arrivato':Math.abs(s.x-s.kx)<30?'Era proprio lì':s.tardi<=0&&fase()?['','Dall\'altro lato aveva il sole negli occhi','Con la luce ti vede: aspetta il buio','La torcia guardava proprio lì'][fase()]:'';if(v)fumetto(save.voice,v.miss[run.shots%2]);if(riga)fumetto('portiere','Fuori!',1.4);if(why==='I vetri!')fumetto('mamma','Disgraziato!');if(s&&s.dog)fumetto('cane','Bau!',1.2);
   if(why==='I vetri!')dice('vetri',.35);
   else if(save.voice==='zio'&&!(BONUS[why]&&BONUS[why][0]))dice('zm'+run.shots%2,.35);
+  if(!run.day&&missione().fila)run.mis=0;const fatta=why==='Il piccione! +150'?provaMissione(null,'piccione'):'';
   if(run.day){say(riga?'Riga!':why,1.4,sub);if(why==='La nonna!'){dice('nonna',.2);fumetto('nonna','Lascialo giocare!');}nextDay();return;}
   const b=BONUS[why];if(b){run.pot+=b[0];run.tappi+=b[1];}
-  say(riga?'Riga!':why,1.4,b&&b[0]?'+'+b[0]+' punti':sub);hud();
+  say(riga?'Riga!':why,fatta?2:1.4,fatta||(b&&b[0]?'+'+b[0]+' punti':sub));hud();
   if(ev('papa')){run.ev=null;run.anger=CIABATTE;umore();mamma_dice(3);mode='slipper';slipper={t:-.6};return;}
   if(why==='La nonna!'&&EVENTI&&!run.fatti.nonna){run.fatti.nonna=1;run.anger=Math.max(0,run.anger-1);umore();fumetto('nonna','Lascialo giocare!',2.2);say('La nonna!',2.2,'Calma la mamma');dice('nonna',.2);return;}
   if(why==='Palo!'||why==='Traversa!')return;
@@ -465,25 +494,25 @@ function miss(why,s){
 function scored(){
   const s=shot;
   let pts=100*(run.day?1:mult()),extra=[];
-  const corner=s.z>52&&(s.x<POST_L+32||s.x>POST_R-32);
+  const corner=angolino(s);
   if(corner){const v=ha('goal','stendino')?200:100;pts+=v;extra.push('Sette +'+v);sticker('sette');}
   if(s.muro){pts+=50;extra.push('Muro +50');sticker('muro');}
   if(Math.abs(s.bend)>40){pts+=50;extra.push('A giro +50');sticker('giro');}
   if(ha('yard','gallina'))pts-=EFF.gallinaPunti;
   if(ha('party','trenino'))pts=Math.round(pts*EFF.trenino);
-  sticker('gol');run.pot+=pts;run.tappi+=Math.max(1,Math.round(pts/60))+(ha('voice','portinaia')&&!run.day?1:0);run.goals++;
+  sticker('gol');run.pot+=pts;run.tappi+=TAPPI_GOL[fase()]+(ha('voice','portinaia')&&!run.day?1:0);run.goals++;arrivoTappa();const fatta=provaMissione(s);if(fatta)extra.unshift(fatta);
   // il trenino costa mezza ciabattina, ma un gol non fa mai arrivare la ciabatta
   if(ha('party','trenino')&&!ev('telefono')){run.anger=Math.max(run.anger,Math.min(CIABATTE-.5,run.anger+EFF.treninoCiabatta));umore();}SFX.serranda();SFX.goal();party=2.2;
   if(!calm){shake=.3;for(let i=0;i<60;i++)confetti.push({x:s.x,y:GOAL_Y-40,vx:(Math.random()-.5)*320,vy:-Math.random()*330,c:['#e8702a','#fff','#ffd56b','#4d8b57'][i%4],l:1.6});}
-  const v=LINES[save.voice],line=extra.join(' · ');if(v)fumetto(save.voice,v.goal[run.goals%2]);
+  const v=LINES[save.voice],line=(fatta?[fatta]:extra).join(' · ');if(v)fumetto(save.voice,v.goal[run.goals%2]);
   if(save.voice==='zio'&&!extra.length)dice('zg'+run.goals%2,.5);else dice('gol',.1);
-  say(s.palo?'Riga... dentro!':'GOL!',1.4,line);hud();
+  say(s.palo?'Riga... dentro!':'GOL!',1.4,line);if(fase()&&save.tap[fase()]<2&&s.tardi>0){save.tap[fase()]++;persist();}hud();
   if(run.day){nextDay();return;}
-  if(ev('papa')){run.ev=null;run.ultimo=true;}
+  let papa=false;if(ev('papa')){papa=true;run.ev=null;run.anger=Math.max(0,run.anger-1);umore();fumetto('papa','Fammene vedere un altro!',3);}
   mode='wait';setTimeout(()=>{if(mode!=='wait')return;mode='choice';
-    $('cTit').textContent='Gol! '+run.pot+' punti';$('cTxt').textContent=['La finestra è ancora chiusa.','La mamma chiama.','La mamma insiste, con la ciabatta in mano.'][run.mood];
-    $('sMore').textContent='gridi «Salgo subito!», il prossimo vale x'+mult()+(run.goals===CAR_AT?', arriva un\'auto':run.goals===PANNI_AT?', si stendono i panni':run.goals===CANE_AT?', esce il cane':'');
-    $('sUp').textContent='porti a casa '+run.pot+' punti e '+run.tappi+' tappi';$('bMore').style.display=run.ultimo?'none':'';if(run.ultimo)$('cTxt').textContent='Papà è in cucina. Adesso si sale.';show('choice');},1300);
+    const f=fase(),tp=TAPPE.includes(run.goals),v=novita(),q=TAPPE[f]-run.goals;$('cTit').textContent=(tp?TAPPA[f]+'! ':'Gol! ')+run.pot+' punti';$('cTxt').textContent=(tp?'La mamma si calma un po\'. ':papa?'Papà resta a guardare. ':'')+(run.sicuri?run.sicuri+' punti sono al sicuro. ':'')+(tp||papa?'':['La finestra è ancora chiusa.','La mamma chiama.','La mamma insiste, con la ciabatta in mano.'][run.mood]);
+    $('sMore').textContent='gridi «Salgo subito!», il prossimo vale x'+mult()+(q===1?' e ti porta '+AL[f+1]:v?{car:', arriva un\'auto',panni:', si stendono i panni',cane:', esce il cane'}[v]:'');
+    $('sUp').textContent='porti a casa '+run.pot+' punti e '+run.tappi+' tappi';show('choice');},1300);
 }
 function nextDay(){
   hud();run.phase=run.seq[run.shots]||0;
@@ -495,7 +524,18 @@ function finishDay(){
   const prize=save.day.best===0&&run.pot>0?5:0;save.day.best=Math.max(save.day.best,run.pot);save.tappi+=prize;persist();if(run.pot>0)SFX.tappi();
   end('Sfida del giorno',run.goals+' gol su '+DAY_SHOTS+', '+run.pot+' punti. Il meglio di oggi: '+save.day.best+(prize?'. +5 tappi.':'.'));
 }
-function end(t,txt){mode='end';$('eTit').textContent=t;$('eTxt').textContent=txt;show('end');hud();}
+function end(t,txt){mode='end';$('eTit').textContent=t;$('eTxt').textContent=txt;const g=!run.day;$('eTrack').style.display=$('eMan').style.display=g?'':'none';$('sAgain').textContent='';
+  if(g){const f=fase(),q=TAPPE[f]-run.goals,prima=save.lontano,lungo=run.goals>prima;if(lungo){save.lontano=run.goals;persist();}
+    $('eMan').textContent=(q>0?(q===1?'Ti mancava 1 gol per arrivare ':'Ti mancavano '+q+' gol per arrivare ')+AL[f+1]+'.':'Sei arrivato a notte.')+(lungo&&prima?' Mai così lontano.':'');
+    traguardo($('eTrack'),run.goals,prima);$('sAgain').textContent='Missione: '+minu(missione().t);}
+  show('end');hud();}
+const minu=t=>t[0].toLowerCase()+t.slice(1);
+// quindici segni di gesso, cinque per tappa; il triangolino è il tuo massimo
+function traguardo(o,n,max){const w=300,h=64,c=o.getContext('2d');o.width=w*3;o.height=h*3;c.scale(3,3);poly(c,[8,0,w,0,w,h-8,w-8,h,0,h,0,8],'#4b646e');poly(c,[8,0,w,0,w,h/2,0,h/2,0,8],'#526d78');
+  const X=i=>18+i*15.4+Math.floor(i/5)*20;c.textAlign='center';
+  for(let i=0;i<15;i++){const x=X(i),si=i<n;c.save();if(si)gesso(c,[[x-1,12],[x+1.5,34]],3.4,'#fffaf0');else{c.globalAlpha=.3;c.strokeStyle='#fffaf0';c.lineWidth=2;c.setLineDash([2,4]);c.beginPath();c.moveTo(x-1,12);c.lineTo(x+1.5,34);c.stroke();}c.restore();}
+  for(let k=0;k<3;k++){const x=X(k*5+4)+2,si=n>=TAPPE[k];c.globalAlpha=si?1:.85;c.fillStyle=si?'#ffd56b':'#fffaf0';c.font='700 12px Fredoka,system-ui';c.textAlign='right';c.fillText(TAPPA[k+1],x+3,52);}
+  c.globalAlpha=1;if(max>0){const x=X(Math.min(15,max)-1);poly(c,[x-4,3,x+5,3,x+.5,10],'#ffd56b');}}
 function goUp(){const t=run.tappi;save.tappi+=t;const rec=run.pot>save.best;if(rec)save.best=run.pot;persist();if(t)SFX.tappi();
   end(rec?'Nuovo record!':'A tavola!',run.goals+' gol, '+run.pot+' punti, +'+t+' tappi.');}
 function home(){mode='home';run=null;shot=null;party=0;slipper=null;msg=null;bolle={};show('home');hud();}
@@ -553,7 +593,7 @@ function shade(hex,k){const n=parseInt(hex.slice(1),16),f=v=>Math.max(0,Math.min
 function gem(c,x,y,rx,ry,col,n=8,rot=.3){for(let i=0;i<n;i++){const a=rot+i/n*6.283,b=rot+(i+1)/n*6.283,m=(a+b)/2;poly(c,[x,y,x+Math.cos(a)*rx,y+Math.sin(a)*ry,x+Math.cos(b)*rx,y+Math.sin(b)*ry],shade(col,1-.16*Math.sin(m)-.08*Math.cos(m)));}}
 function box(c,x,y,w,h,col){poly(c,[x,y,x+w,y,x+w,y+h],shade(col,.94));poly(c,[x,y,x+w,y+h,x,y+h],shade(col,1.04));}
 // ---- animazione: solo per l'occhio, non tocca tiro e regole ----
-let AT=0,fx=[],bulge={x:195,z:40,a:0,v:0},prevZ=0,prevShot=null,carHit=0,nonnaT=0,trail=[],dusk=0,mumHit=0,lastMood=0,moodT=9;
+let notte=0,AT=0,fx=[],bulge={x:195,z:40,a:0,v:0},prevZ=0,prevShot=null,carHit=0,nonnaT=0,trail=[],dusk=0,mumHit=0,lastMood=0,moodT=9;
 const lerp=(a,b,k)=>a+(b-a)*k,TAU=6.2832;
 const wob=(f,a=1,p=0)=>calm?0:Math.sin(AT*f+p)*a;
 function dust(x,y,n,col='#e4cdae',p=1){if(calm)return;for(let i=0;i<n;i++){const a=Math.random()*TAU;fx.push({x,y,vx:Math.cos(a)*70*p,vy:-Math.abs(Math.sin(a))*55*p,r:3+Math.random()*4,l:.5,m:.5,c:col});}}
@@ -957,7 +997,7 @@ function pallaAnim(dt){const s=shot;if(s){PAL.x=s.x;PAL.y=s.y;PAL.z=s.z;PAL.rot=
   const m=mode==='home'?[IN_CASA[0]+13,IN_CASA[1]]:mode==='end'?[A_FINE[0]+34,A_FINE[1]+2]:[SPOT.x,SPOT.y],e=calm?1:1-Math.exp(-8*dt),dx=(m[0]-PAL.x)*e,dy=(m[1]-PAL.y)*e;PAL.x+=dx;PAL.y+=dy;PAL.rot+=dx*.05-dy*.05;}
 // auto, panni e cane entrano in scena, non compaiono
 const ENTRA={car:0,panni:0,cane:0};
-function ingressi(dt){const fermo=mode==='wait'||mode==='choice';for(const[k,on]of[['car',carOn()],['panni',panniOn()],['cane',caneOn()]])ENTRA[k]=!on?0:calm?1:fermo?ENTRA[k]:Math.min(1,ENTRA[k]+dt/.75);}
+function ingressi(dt){const fermo=mode==='wait'||mode==='choice';for(const[k,on]of[['car',carOn()],['panni',panniOn()],['cane',caneOn()]])ENTRA[k]=!run?0:!on?(calm||run.day?0:fermo?ENTRA[k]:Math.max(0,ENTRA[k]-dt/.5)):calm?1:fermo?ENTRA[k]:Math.min(1,ENTRA[k]+dt/.75);}
 const arrivo=k=>1-(1-ENTRA[k])**3;
 let KSTATE='',kT=0,kPos=[195,422],kSway=[0,0,0],kPrev=null,kFace={},kJump=0;
 function bimboAnim(dt){const s=shot,pull=drag&&drag.length>2?drag[drag.length-1]:null;let n;
@@ -1096,34 +1136,48 @@ function anim(dt){const now=performance.now(),el=now-frameAt;frameAt=now;if(el<2
     trail.push([s.x,s.y,s.z]);if(trail.length>9)trail.shift();}else trail=[];
   bulge.v+=(-190*bulge.a-9*bulge.v)*Math.min(dt,.02);bulge.a+=bulge.v*Math.min(dt,.02);
   for(const p of fx){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=1-3*dt;p.vy*=1-3*dt;p.l-=dt;}fx=fx.filter(p=>p.l>0);
-  const w=run?clamp(run.day?run.shots*.12:run.lies*.3+run.anger*.02,0,1):0;
+  const F=fase(),w=run?clamp(run.day?run.shots*.12:F?[0,.65,1,1][F]:run.goals*.09+run.anger*.02,0,1):0;notte=lerp(notte,run?[0,0,.5,.85][F]:0,calm?1:Math.min(1,dt*.9));
   tapp=clamp(tapp+(chiusa()?1:-1)*(calm?1:dt*4),0,1);yell=Math.max(0,yell-dt);dusk=lerp(dusk,w,Math.min(1,dt*.8));
   if(scia&&!drag&&(scia.l-=dt)<=0)scia=null;
   ingressi(dt);keeperAnim(dt);mammaAnim(dt);bimboAnim(dt);pallaAnim(dt);}
 // la sera scende gol dopo gol, e le finestre si accendono
 const GLOW=document.createElement('canvas');GLOW.width=W/2;GLOW.height=150;
-(()=>{const c=GLOW.getContext('2d');c.scale(.5,.5);for(const[x,y,r,k]of[[311,108,82,.26],[61,98,56,.4],[61,216,52,.34],[191,86,50,.36],[349,226,46,.36],[150,204,64,.6]]){const G=c.createRadialGradient(x,y,2,x,y,r);G.addColorStop(0,`rgba(255,176,84,${k})`);G.addColorStop(1,'rgba(255,150,60,0)');c.fillStyle=G;c.fillRect(x-r,y-r,r*2,r*2);}})();
-function evening(c){if(dusk<.02)return;c.save();c.globalCompositeOperation='multiply';c.fillStyle=mix('#ffffff','#c9a0b0',dusk*.8);
+(()=>{const c=GLOW.getContext('2d');c.scale(.5,.5);for(const[x,y,r,k]of[[311,108,82,.26],[61,98,56,.4],[61,216,52,.34],[191,86,50,.36],[349,226,46,.36]]){const G=c.createRadialGradient(x,y,2,x,y,r);G.addColorStop(0,`rgba(255,176,84,${k})`);G.addColorStop(1,'rgba(255,150,60,0)');c.fillStyle=G;c.fillRect(x-r,y-r,r*2,r*2);}})();
+const LUME=document.createElement('canvas');LUME.width=LUME.height=64;{const c=LUME.getContext('2d'),G=c.createRadialGradient(32,32,1,32,32,32);G.addColorStop(0,'rgba(255,176,84,.6)');G.addColorStop(1,'rgba(255,150,60,0)');c.fillStyle=G;c.fillRect(0,0,64,64);} // alone della lanterna: si spegne con lei
+function evening(c){if(dusk<.02)return;c.save();c.globalCompositeOperation='multiply';c.fillStyle=mix(mix('#ffffff','#c9a0b0',dusk*.8),'#6a66a6',notte);
   for(const[x,y,w,h]of[[-MX-10,-MY-10,W+2*MX+20,MY+84],[-MX-10,74,MX+290,74],[342,74,MX+58,74],[-MX-10,148,W+2*MX+20,H+MY-138]])c.fillRect(x,y,w,h); // la cucina resta accesa
-  c.globalCompositeOperation='screen';c.globalAlpha=dusk;c.drawImage(GLOW,0,0,W,300);c.restore();}
+  c.globalCompositeOperation='screen';c.globalAlpha=dusk;c.drawImage(GLOW,0,0,W,300);c.globalAlpha=dusk*(fase()===2?lampione():fase()===3?0:1);c.drawImage(LUME,86,140,128,128);c.restore();}
+// ---- luci delle tappe: fogli piatti di colore
+const SPIEGA=['','Il sole abbaglia il portiere da un lato','Al buio il portiere parte in ritardo','Tira dove la torcia non guarda'];
+const CONSIGLIO=['','Tira dove batte il sole','Tira quando si spegne la luce','Tira lontano dalla torcia'];
+let vSole=0,vLato=1;
+function raggio(c){const on=fase()===1&&mode!=='end';if(on&&vSole<.05)vLato=sole();const giusto=on&&(mode!=='play'||shot||vLato===sole());vSole=calm?(on?1:0):clamp(vSole+(giusto?.05:-.09),0,1);if(calm&&on&&mode==='play'&&!shot)vLato=sole();
+  if(vSole<=0)return;const d=vLato,X=x=>195+d*x,E=205+MX;c.save();c.globalAlpha=vSole;
+  poly(c,[X(95),232,X(E),128,X(E),226,X(95),330],'rgba(255,214,112,.34)');poly(c,[X(95),232,X(E),128,X(E),160,X(95),266],'rgba(255,236,170,.3)');
+  poly(c,[X(4),232,X(95),232,X(95),330,X(-10),330],'rgba(255,206,92,.62)');poly(c,[X(4),232,X(95),232,X(95),266,X(0),300],'rgba(255,238,176,.4)');c.restore();}
+// al buio il portiere si intravede appena; il gesso resta chiaro
+function velo(c){const f=fase();if(f<2||mode==='end')return;const a=f===2?(1-lampione())*.6:.7;if(a<.02)return;c.fillStyle='rgba(38,30,66,'+a.toFixed(3)+')';c.fillRect(101,232,189,GOAL_Y-232);goalFrame(c);}
+function luci(c){const f=fase();if(f<2||mode==='end')return;
+  if(f===2){const l=lampione();c.save();c.globalAlpha=l;poly(c,[143,197,157,197,322,330,350,452,40,452,78,330],'rgba(255,214,120,.24)');poly(c,[145,197,155,197,262,330,276,452,110,452,122,330],'rgba(255,232,160,.2)');c.globalAlpha=1;gem(c,150,203,7,8,l>.5?'#fff0b8':'#7a6a86',6);c.restore();}
+  else if(keeper.via<=0){const x=KV.x+10,y=GOAL_Y-34-KV.up,b=torcia(),w=TORCIA[2];poly(c,[x-3,y,x+3,y,b+w,404,b-w,404],'rgba(255,240,180,.42)');poly(c,[x-1,y,x+2,y,b+w*.45,404,b-w*.45,404],'rgba(255,248,214,.4)');poly(c,[b-w,404,b+w,404,b+w*.7,414,b-w*.7,414],'rgba(255,240,180,.42)');gem(c,x,y,5,5,'#fff6d0',6);}}
 const FONDO_CANE=512;
 function draw(){
   const c=g;c.save();if(shake>0&&!calm)c.translate((Math.random()-.5)*shake*16,(Math.random()-.5)*shake*16);
-  if(MX>.5||MY>.5){c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(FONDO,0,0);c.restore();}c.drawImage(BG,0,0,W,H);nonna(c);mamma(c);if(save.voice==='zio')zio(c);portone(c);goalFrame(c);cortile(c);
+  if(MX>.5||MY>.5){c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(FONDO,0,0);c.restore();}c.drawImage(BG,0,0,W,H);nonna(c);mamma(c);if(save.voice==='zio')zio(c);portone(c);goalFrame(c);cortile(c);raggio(c);
   const sh=shot,vis=true,by=sh?sh.y:PAL.y;
   const drawBall=()=>{if(ev('vicino')&&!sh)return;const o=sh||PAL,rp=y=>PALLA*(Math.max(y,GOAL_Y-24)-VAN)/(SPOT.y-VAN),r=rp(o.y);
     if(sh&&!sh.result&&!calm)trail.forEach((t,i)=>{const q=i/trail.length,R=rp(t[1])*(.25+q*.6);c.globalAlpha=q*(.1+.3*sh.f);gem(c,t[0],t[1]-t[2]-R+5,R,R,'#fffaf0',8);c.globalAlpha=1;});
     // l'unica ombra del gioco: sta sotto la palla e dice quanto è alta
     if(!o.held&&o.y>GOAL_Y-26){const q=clamp(o.z/170,0,1),w=r*(1.12-.5*q);c.fillStyle=`rgba(58,30,48,${.34-.17*q})`;c.beginPath();c.ellipse(o.x,o.y+5,w,w*.32,0,0,TAU);c.fill();}
     ball(c,o.x,o.y-r+5-o.z,r,(run&&run.ball)||save.ball,o.rot,sh?clamp(sh.vx/500,-.8,.8):.35);};
-  const inRete=by<GOAL_Y&&(sh?sh.netted:PAL.z<BAR);if(inRete)drawBall();keeperDraw(c);if(panniOn())panni(c);
+  const inRete=by<GOAL_Y&&(sh?sh.netted:PAL.z<BAR);if(inRete)drawBall();keeperDraw(c);velo(c);if(panniOn()||ENTRA.panni>0)panni(c);
   if(by<445&&!inRete)drawBall();
-  if(carOn())car(c);
+  if(carOn()||ENTRA.car>0)car(c);
   if(vis&&by>=445&&by<510)drawBall();
-  const primaDelCane=caneOn()&&kPos[1]<FONDO_CANE-4;if(primaDelCane)kidDraw(c);if(caneOn())dog(c,dogX()+(1-arrivo('cane'))*(dogX()<195?-300-MX:300+MX));
+  const cane=caneOn()||ENTRA.cane>0,primaDelCane=cane&&kPos[1]<FONDO_CANE-4;if(primaDelCane)kidDraw(c);if(cane)dog(c,dogX()+(1-arrivo('cane'))*(dogX()<195?-300-MX:300+MX));
   if(vis&&by>=510)drawBall();if(!primaDelCane)kidDraw(c);
   for(const p of fx){c.globalAlpha=clamp(p.l/p.m,0,1)*.75;gem(c,p.x,p.y,p.r*(1.6-p.l/p.m*.7),p.r*(1.3-p.l/p.m*.5),p.c,6,p.r);}c.globalAlpha=1;
-  evening(c);voce(c);ciabattine(c);
+  evening(c);luci(c);voce(c);ciabattine(c);
   if(run&&save.voice==='navi')telefonino(c,358,352);if(save.voice==='pappagallo')pappagallo(c,360,268,1.2);if(save.voice==='frutta')megafono(c,364,348,1.2);if(save.voice==='portinaia')portinaia(c,362,276,.85);
   for(const k in bolle){if(k==='mamma')continue;const b=bolle[k],[x,y]={nonna:[152,30],zio:[349,166],navi:[350,304],pappagallo:[336,196],frutta:[330,296],portinaia:[336,194],portiere:[keeper.x+14,206],papa:[44,262],cane:[dogX(),452]}[k]||[195,300];c.globalAlpha=clamp(b.left/.2,0,1);bubble(c,b.t,x,y,'#fff6e6');c.globalAlpha=1;}
   if(yell>0&&run){c.globalAlpha=clamp(yell/.2,0,1);bubble(c,'Salgo subito!',kPos[0]+6,kPos[1]-198*kScala(kPos[1]),'#fff6e6');c.globalAlpha=1;}
@@ -1132,7 +1186,7 @@ function draw(){
   if(mode==='play'&&!shot){
     if(drag&&drag.length>2)traccia(c,drag);
     else if(run&&!drag&&!ev('vicino')){if((save.lez||0)<1||run.shots===0&&!save.stk.includes('gol'))dito(c);
-      const l=LEZIONI[save.lez||0];if(l)tag(c,l,195,694);}
+      const F=fase(),l=LEZIONI[save.lez||0]||(F&&save.tap[F]<2?CONSIGLIO[F]:run.day?'':run.fatta?'':'Missione: '+minu(missione().t));if(l)tag(c,l,195,694);}
   }
   for(const p of confetti){c.globalAlpha=clamp(p.l/.35,0,1);poly(c,[p.x,p.y,p.x+7,p.y+2,p.x+2,p.y+8],p.c);}c.globalAlpha=1;
   if(slipper&&slipper.t>0){const k=clamp(slipper.t/.7,0,1),q=Math.max(0,slipper.t-.7),x=290-142*k+(q?Math.min(52,q*160):0),y=130+330*k-150*Math.sin(Math.PI*k)+(q?Math.min(150,q*q*900):0),land=y>=609;
@@ -1164,7 +1218,7 @@ function tick(dt){
   if(msg&&(msg.left-=dt)<=0)msg=null;
   for(const k in bolle)if((bolle[k].left-=dt)<=0)delete bolle[k];
   for(const p of confetti){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=600*dt;p.l-=dt;}confetti=confetti.filter(p=>p.l>0);
-  const lv=level();
+  const lv=bravura();
   portiere(dt,lv);
   if(shot)step(dt);
   // nella sfida la mamma chiama all'inizio, appena le voci sono pronte
@@ -1173,7 +1227,7 @@ function tick(dt){
     if(run.ev&&run.ev.t>0&&(run.ev.t-=dt)<=0)scade();
     if(!shot&&run.pending&&!msg&&!drag)evento();
     if(!shot&&!ev('papa')&&!bloccato())spazientisci(dt/PAZIENZA);}
-  if(slipper){const prima=slipper.t;slipper.t+=dt;if(prima<=0&&slipper.t>0){SFX.lancio();mamma_dice('urlo');fumetto('mamma','Disgraziatooo!',1.6);}if(prima<.7&&slipper.t>=.7)SFX.ciabatta();if(slipper.t>1.3&&mode==='slipper'){sticker('ciabatta');const t=run.tappi;save.tappi+=t;persist();slipper=null;end('La ciabatta!','Hai perso '+run.pot+' punti. I tappi restano tuoi: +'+t+'.');}}
+  if(slipper){const prima=slipper.t;slipper.t+=dt;if(prima<=0&&slipper.t>0){SFX.lancio();mamma_dice('urlo');fumetto('mamma','Disgraziatooo!',1.6);}if(prima<.7&&slipper.t>=.7)SFX.ciabatta();if(slipper.t>1.3&&mode==='slipper'){sticker('ciabatta');const t=run.tappi,rec=run.sicuri>save.best;save.tappi+=t;if(rec)save.best=run.sicuri;persist();slipper=null;end('La ciabatta!',(run.sicuri?'Salvi '+run.sicuri+' punti su '+run.pot+(rec?', ed è record':''):'Hai perso '+run.pot+' punti')+'. I tappi restano tuoi: +'+t+'.');}}
 }
 function loop(now){const dt=Math.min(.033,(now-last)/1000||0);last=now;tick(dt);anim(dt);draw();musica(mode);requestAnimationFrame(loop);}
 // il cortile oltre il quadro: stessi fogli di muro e terreno, ridipinti solo quando cambia lo schermo. MX e MY: quanto cortile c'è in più ai lati e sopra
@@ -1204,10 +1258,10 @@ function card(){const o=document.createElement('canvas');o.width=1080;o.height=1
   const x=70,y=60,w=940,h=440,a=74;poly(c,[x,y,x+w-a,y,x+w,y+a,x+w,y+h,x+34,y+h,x,y+h-34],'#fffaf0');poly(c,[x+w*.62,y,x+w-a,y,x+w,y+a,x+w,y+h,x+w*.34,y+h],'#fbeed8');poly(c,[x+w-a,y,x+w,y+a,x+w-a,y+a],'#e3cba6');
   c.textAlign='center';c.fillStyle='#d9601f';c.font='700 92px Fredoka,system-ui';c.fillText('Salgo subito!',540,178);
   c.fillStyle='#3a2620';c.font='700 134px Fredoka,system-ui';c.fillText(perso?'La ciabatta!':run.pot+' punti',540,330);
-  c.font='500 52px Fredoka,system-ui';c.fillText(run.day?run.goals+' gol su '+DAY_SHOTS+' nella sfida di oggi':run.goals+' gol prima '+(perso?'della ciabatta':'di cena'),540,430);
+  c.font='500 52px Fredoka,system-ui';c.fillText(run.day?run.goals+' gol su '+DAY_SHOTS+' nella sfida di oggi':run.goals+' gol'+(fase()?', '+FINO[fase()]:' prima '+(perso?'della ciabatta':'di cena')),540,430);
   poly(c,[164,1252,916,1252,916,1312,900,1328,148,1328,148,1268],'#fffaf0');c.fillStyle='#3a2620';c.font='500 42px Fredoka,system-ui';c.fillText('lucasalici.github.io/salgosubito',532,1304);return o.toDataURL('image/jpeg',.9);}
 $('bPlay').onclick=()=>start(false);$('bAgain').onclick=()=>start(!!run.day);$('bDay').onclick=()=>start(true);
-$('bMore').onclick=()=>{mode='play';party=0;show('');SFX.serranda();const r=bugia(),l=run.goals;dice(run.lies===1?'b1':'b2',.15);hud();say(r,1.8,l===CAR_AT?'Il signor Pino parcheggia':l===PANNI_AT?'La nonna stende i panni':l===CANE_AT?'Polpetta è in cortile':'');};
+$('bMore').onclick=()=>{mode='play';party=0;show('');SFX.serranda();const r=bugia(),v=novita(),f=run.nuova;run.nuova=0;dice(run.lies===1?'b1':'b2',.15);hud();if(f){run.daT=T;say(TAPPA[f],2.6,SPIEGA[f]);}else say(r,1.8,v?{car:'Il signor Pino parcheggia',panni:'La nonna stende i panni',cane:'Polpetta è in cortile'}[v]:'');};
 $('bUp').onclick=goUp;$('bHome').onclick=home;$('bShop').onclick=()=>{prova=null;shop();};$('bClose').onclick=()=>{if(save.avviso){delete save.avviso;persist();}home();};
 $('bShare').onclick=()=>{$('sImg').src=card();show('share');};$('bBack').onclick=()=>show('end');
 // tre posizioni: tutto, senza musica, muto
