@@ -21,7 +21,7 @@ La sua pazienza è l'unico orologio. Scende con il tempo e con gli errori: hai c
 
 Ci sono tre tappe, e ognuna cambia il modo di tirare. Al tramonto, dopo 5 gol, il sole abbaglia il portiere da un lato. Ai lampioni, dopo 10, conviene tirare quando si spegne la luce. Di notte, dopo 15, si tira lontano dalla sua torcia. A ogni tappa metà dei punti è al sicuro e la mamma si calma un po'. In ogni partita c'è anche una piccola missione.
 
-In cortile capitano cose: l'auto del signor Pino, i panni della nonna, il cane Polpetta, il telefono che squilla, il pallone dal vicino, papà che rientra. Con i tappi si comprano all'edicola palloni, scarpe, porte di gesso, telecronisti ed esultanze, e c'è la sfida del giorno: cinque tiri uguali per tutti.
+In cortile capitano cose: l'auto del signor Pino, i panni della nonna, il cane Polpetta, il telefono che squilla, il pallone dal vicino, papà che rientra. E ci sono otto cose strane, che cambiano un tiro alla volta: la controra, il cuginetto del portiere, lo scirocco, il trombone della banda, il paniere della nonna, il ghiacciolo, l'ombrellone e la zanzara. Con i tappi si comprano all'edicola palloni, scarpe, porte di gesso, telecronisti ed esultanze, e c'è la sfida del giorno: cinque tiri uguali per tutti.
 
 ## Com'è fatto
 
