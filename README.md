@@ -8,6 +8,8 @@ Calcio da cortile, d'estate, con un dito solo. Segni, la mamma ti chiama dalla f
 
 **[Gioca a Salgo subito!](https://lucasalici.github.io/salgosubito/)**
 
+Versione 0.90
+
 ## Come si gioca
 
 Porta il dito dal pallone al punto in cui vuoi tirare: il pallone rifà la stessa strada. Dito veloce, tiro forte. Curvi il dito, curva il pallone.
