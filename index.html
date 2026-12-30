@@ -69,6 +69,7 @@ button.b:active{transform:translateY(2px);box-shadow:none}
 button.b.alt{background:linear-gradient(170deg,#f8ebd2 0 50%,#ecdaba 50%);box-shadow:none}
 .chip{border-radius:0;clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px);background:linear-gradient(165deg,#fffaf0 0 52%,#f6e7cd 52%)}
 .item button,.stk div{border-radius:0;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
+.zero{display:block;margin:12px auto 0;min-height:36px;border:0;background:none;padding:6px 10px;font:500 14px Fredoka,ui-rounded,system-ui,sans-serif;color:#6b5646;text-decoration:underline;cursor:pointer}
 </style>
 </head>
 <body>
@@ -77,7 +78,8 @@ button.b.alt{background:linear-gradient(170deg,#f8ebd2 0 50%,#ecdaba 50%);box-sh
 <div id="hud"><span class="chip" id="hPot"></span><span class="chip" id="hMul"></span><button class="chip" id="hSnd" aria-label="Audio"></button></div>
 <div class="over" id="home"><div class="card"><h1>Salgo subito!</h1><p>Segna, menti alla mamma, sali in tempo.</p>
 <button class="b" id="bPlay">Gioca</button>
-<div class="row"><button class="b alt" id="bDay">Sfida<small>5 tiri</small></button><button class="b alt" id="bShop">Edicola<small id="hTappi"></small></button></div></div></div>
+<div class="row"><button class="b alt" id="bDay">Sfida<small>5 tiri</small></button><button class="b alt" id="bShop">Edicola<small id="hTappi"></small></button></div>
+<button class="zero" id="bZero">Ricomincia da zero</button></div></div>
 <div class="over" id="choice"><div class="card"><h2 id="cTit">Gol!</h2><p id="cTxt"></p>
 <button class="b" id="bMore">Ancora uno<small id="sMore"></small></button>
 <button class="b alt" id="bUp">Salgo<small id="sUp"></small></button></div></div>
@@ -1348,6 +1350,11 @@ function card(){const o=document.createElement('canvas');o.width=1080;o.height=1
   c.fillStyle='#3a2620';c.font='700 134px Fredoka,system-ui';c.fillText(perso?'La ciabatta!':run.pot+' punti',540,330);
   c.font='500 52px Fredoka,system-ui';c.fillText(run.day?run.goals+' gol su '+DAY_SHOTS+' nella sfida di oggi':run.goals+' gol'+(fase()?', '+FINO[fase()]:' prima '+(perso?'della ciabatta':'di cena')),540,430);
   poly(c,[164,1252,916,1252,916,1312,900,1328,148,1328,148,1268],'#fffaf0');c.fillStyle='#3a2620';c.font='500 42px Fredoka,system-ui';c.fillText('lucasalici.github.io/salgosubito',532,1304);return o.toDataURL('image/jpeg',.9);}
+// azzera i progressi di questo gioco, con conferma; audio e musica restano come sono
+let zeroT=0;
+$('bZero').onclick=()=>{const b=$('bZero');
+  if(!zeroT){b.textContent='Sicuro? Perdi tappi, record e acquisti. Tocca ancora';zeroT=setTimeout(()=>{zeroT=0;b.textContent='Ricomincia da zero';},4000);return;}
+  try{localStorage.setItem(KEY,JSON.stringify({snd:save.snd,mus:save.mus,listino:LISTINO}));}catch(e){}location.reload();};
 $('bPlay').onclick=()=>start(false);$('bAgain').onclick=()=>start(!!run.day);$('bDay').onclick=()=>start(true);
 $('bMore').onclick=()=>{mode='play';party=0;show('');SFX.serranda();const r=bugia(),v=novita(),f=run.nuova;run.nuova=0;dice(run.lies===1?'b1':'b2',.15);hud();if(f){run.daT=T;say(TAPPA[f],2.6,SPIEGA[f]);}else say(r,1.8,v?{car:'Il signor Pino parcheggia',panni:'La nonna stende i panni',cane:'Polpetta è in cortile'}[v]:'');};
 $('bUp').onclick=goUp;$('bHome').onclick=home;$('bShop').onclick=()=>{prova=null;shop();};$('bClose').onclick=()=>{if(save.avviso){delete save.avviso;persist();}home();};
