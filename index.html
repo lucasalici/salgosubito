@@ -95,13 +95,13 @@ const CAR_AT=2,PANNI_AT=4,CANE_AT=6;           // Sfida del giorno: quando entra
 const OSTACOLI={car:[[2,5],[16,99]],panni:[[6,10]],cane:[[11,15],[18,99]]}; // partita: da quale gol a quale gol c'è un ostacolo
 const TAPPE=[5,10,15],TAPPA=['Cortile','Tramonto','Lampioni','Notte'],AL=['','al tramonto','ai lampioni','a notte'],FINO=['','fino al tramonto','fino ai lampioni','fino a notte'];
 const RESTO=[2,1,1],SICURI=.5;                // a ogni tappa: ciabattine restituite, parte dei punti messa al sicuro
-const PORTIERE=[0,.4,.8,1.2,1.6,3,4.2,5.2,6.2,7,7.2,7.8,8]; // quanto è bravo il portiere, gol per gol: a ogni tappa rifiata
+const PORTIERE=[0,.9,1.7,2.5,3.2,3.7,4.8,5.8,6.7,7.4,7.3,7.8,8]; // quanto è bravo il portiere, gol per gol: a ogni tappa rifiata
 const TARDI=[0,.1,.03,.05],PRONTO=[0,.02,.07,.06]; // secondi: ritardo del portiere abbagliato, al buio, con la torcia altrove; anticipo quando invece ti vede bene
 const LAMPIONE=[2.1,1.2],TORCIA=[1.2,78,48];    // secondi di luce e di buio; torcia: velocità, ampiezza, mezza larghezza
 const TAPPI_GOL=[2,3,4,5],PREMIO=[3,5,8];       // tappi per gol in ogni tappa, premio quando ci arrivi
 const CAR_K=1.5,CAR_X=-34;                      // grandezza e posizione dell'auto, disegno e urto insieme (il retro resta fuori dallo schermo)
 const PALLA=16;                                 // raggio del pallone sul punto di tiro; più lontano si riduce con la prospettiva
-const PAZIENZA=20;                              // secondi perché cada una ciabattina, da sola
+const PAZIENZA=[20,18,16,14];                              // secondi perché cada una ciabattina, da sola
 const CIABATTE=5,UMORE=[0,1,1,2,2,3];           // tacche di pazienza; per ognuna, quanto è arrabbiata la mamma
 const URLO={1:1,3:2,4:3,5:3};                   // quale frase grida a ogni tacca
 const BUGIA2=.7,BUGIA3=.4;                      // quanto ci crede la seconda volta e dalla terza in poi (in tacche)
@@ -184,7 +184,7 @@ const STICKERS={gol:'Il primo gol',sette:'Il sette',muro:'Sponda sul muro',giro:
 const LINES={portinaia:{goal:['Lo dico a tutto il palazzo','Visto, visto'],miss:['Lo sapevo io','Domani ne parliamo']},pappagallo:{goal:['Gol! Gol! Craa!','Bravooo! Craa!'],miss:['Sali! Sali! Craa!','Disgraziato! Craa!']},frutta:{goal:['Freschissimo!','Gol a chilometro zero!'],miss:['Sbucciato!','Oggi sono acerbi']},nonna:{goal:['Bravo a nonna!','Che piedi d\'oro!'],miss:['Non fa niente, tesoro','Era bello lo stesso']},zio:{goal:['Te l\'avevo detto io!','Questa è scuola mia'],miss:['Di piatto, dovevi','Ai miei tempi entrava']},navi:{goal:['Sei arrivato a destinazione','Proseguire così'],miss:['Ricalcolo...','Appena possibile, inversione']}};
 // ---- salvataggio ----
 const KEY='salgo-v1';
-let save={tappi:0,best:0,own:['classico','scarpe','garage','muto','salto'],ball:'classico',shoe:'scarpe',goal:'garage',voice:'muto',party:'salto',shirt:'azzurra',head:'nulla',sotto:'corti',yard:'vuoto',stk:[],day:{d:'',best:0},snd:true,mus:true,lez:0,lontano:0,tap:[0,0,0,0],mis:{k:0,p:0},strane:[],strana:''};
+let save={tappi:0,best:0,own:['classico','scarpe','garage','muto','salto'],ball:'classico',shoe:'scarpe',goal:'garage',voice:'muto',party:'salto',shirt:'azzurra',head:'nulla',sotto:'corti',yard:'vuoto',stk:[],day:{d:'',best:0},snd:true,mus:true,lez:0,lontano:0,ombra:[0,0,0,0],mis:{k:0,p:0},strane:[],strana:''};
 try{Object.assign(save,JSON.parse(localStorage.getItem(KEY)||'{}'));}catch(e){}
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save));}catch(e){}};
 if(save.listino!==LISTINO){const t=save.tappi;
@@ -333,8 +333,8 @@ const bravura=()=>!run?0:run.day?level():PORTIERE[Math.min(PORTIERE.length-1,run
 const sole=()=>run.goals%2?1:-1;                // da che lato batte: cambia a ogni gol
 function lampione(){if(!run)return 1;const G=LAMPIONE[0]+LAMPIONE[1],t=(T-run.daT)%G;return Math.min(clamp(t/.3,0,1),clamp((LAMPIONE[0]+.15-t)/.3,0,1));} // 1 acceso, 0 spento, si spegne piano
 const torcia=()=>!run?195:195+Math.sin((T-run.daT)*TORCIA[0])*TORCIA[1];
-// il portiere partirà in ritardo su un tiro diretto lì, adesso?
-function distratto(x){const f=fase();return f===1?(x-195)*sole()>0:f===2?lampione()<.5:f===3?Math.abs(x-torcia())>TORCIA[2]:false;}
+// una regola sola per tutte le tappe: nell'ombra il portiere non vede. Qui, adesso, è ombra?
+function distratto(x){const f=fase();return f===1?(x-195)*sole()<0:f===2?lampione()<.5:f===3?Math.abs(x-torcia())>TORCIA[2]:false;}
 function arrivoTappa(){const i=TAPPE.indexOf(run.goals);if(i<0||run.day)return;run.calma=run.tac<=1;
   run.anger=Math.max(0,run.anger-RESTO[i]);run.lies=Math.min(run.lies,1);umore();run.sicuri=Math.round(run.pot*SICURI/10)*10;run.tappi+=PREMIO[i];run.daT=T;run.nuova=i+1;}
 // ---- una missione a partita: resta finché non riesce, dopo MIS_PARTITE prove cambia da sola
@@ -520,7 +520,7 @@ const SUONO={'Nel trombone!':'pernacchia','Nel paniere!':'tappi','Il cuginetto!'
 function miss(why,s){
   const riga=why==='Palo!'||why==='Traversa!';if(riga){SFX.serranda();segna(s);}
   if(SUONO[why])SFX[SUONO[why]]();if(why!=='Nel paniere!')SFX.miss();const sve=sveglia(s);
-  const v=LINES[save.voice],sub=why!=='Parata!'?'':s.f<.3&&Math.abs(s.x-s.kx)>=30?'Tiro lento: ci è arrivato':Math.abs(s.x-s.kx)<30?'Era proprio lì':s.tardi<=0&&fase()?['','Dall\'altro lato aveva il sole negli occhi','Con la luce ti vede: aspetta il buio','La torcia guardava proprio lì'][fase()]:'';if(v)fumetto(save.voice,v.miss[run.shots%2]);if(riga)fumetto('portiere','Fuori!',1.4);if(why==='I vetri!')fumetto('mamma','Disgraziato!');if(s&&s.dog)fumetto('cane','Bau!',1.2);
+  const v=LINES[save.voice],sub=why!=='Parata!'?'':s.f<.3&&Math.abs(s.x-s.kx)>=30?'Tiro lento: ci è arrivato':Math.abs(s.x-s.kx)<30?'Era proprio lì':s.tardi<=0&&fase()?['','Lì c\'era il sole: tira nell\'ombra','Con la luce ti vede: aspetta il buio','Lì c\'era luce: tira nell\'ombra'][fase()]:'';if(v)fumetto(save.voice,v.miss[run.shots%2]);if(riga)fumetto('portiere','Fuori!',1.4);if(why==='I vetri!')fumetto('mamma','Disgraziato!');if(s&&s.dog)fumetto('cane','Bau!',1.2);
   if(why==='I vetri!')dice('vetri',.35);
   else if(save.voice==='zio'&&!(BONUS[why]&&BONUS[why][0]))dice('zm'+run.shots%2,.35);
   if(!run.day&&missione().fila&&why!=='Nel paniere!')run.mis=0;const fatta=why==='Il piccione! +150'?provaMissione(null,'piccione'):'';
@@ -550,7 +550,7 @@ function scored(){
   if(!calm){shake=.3;for(let i=0;i<60;i++)confetti.push({x:s.x,y:GOAL_Y-40,vx:(Math.random()-.5)*320,vy:-Math.random()*330,c:['#e8702a','#fff','#ffd56b','#4d8b57'][i%4],l:1.6});}
   const v=LINES[save.voice],line=(fatta?[fatta]:extra).join(' · ');if(v)fumetto(save.voice,v.goal[run.goals%2]);
   if(save.voice==='zio'&&!extra.length)dice('zg'+run.goals%2,.5);else dice('gol',.1);
-  say(s.palo?'Riga... dentro!':'GOL!',1.4,line);if(fase()&&save.tap[fase()]<2&&s.tardi>0){save.tap[fase()]++;persist();}hud();
+  say(s.palo?'Riga... dentro!':'GOL!',1.4,line);if(fase()&&save.ombra[fase()]<2&&s.tardi>0){save.ombra[fase()]++;persist();}hud();
   if(run.day){nextDay();return;}
   let papa=false;if(ev('papa')){papa=true;run.ev=null;run.anger=Math.max(0,run.anger-1);umore();fumetto('papa','Fammene vedere un altro!',3);}
   mode='wait';setTimeout(()=>{if(mode!=='wait')return;mode='choice';
@@ -1034,6 +1034,14 @@ function salto(q){ // un salto di gioia: q va da 0 a 1
   return{h:[0,56-low*13,0],l:[.02+low*.18-up*.08,0],hd:[0,-.16*up+low*.12,0],r:[-33+low*2,133-low*52+w,4+low*8],q:[33-low*2,133-low*52-w,4+low*8],a:[-11-up*5,up*9,-up*17,up*.7],b:[11+up*3,up*17,-up*9,up*.8],up:up*30,sq:low*.06};}
 // quanto è grande il bambino a quella profondità: stesso punto di fuga del terreno
 const kScala=y=>KS*(y-VAN)/(KY-VAN),IN_CASA=[195,430],ESULTA=[78,455],A_FINE=[195,482];
+// con l'auto o l'ombrellone in cortile il bambino festeggia a destra, dove è libero; il trenino passa dietro l'auto. Si decide a inizio festa e vale fino alla scelta
+const LIBERO=[306,455],DIETRO=414,LARGO_CANE=78;
+let aDestra=false;
+const postoOccupato=()=>!!run&&(run.day||ce('car',CAR_AT)||ENTRA.car>0||inVista('ombrellone'));
+const trenoY=()=>aDestra?DIETRO:456,treno=()=>KSTATE==='festa'&&save.party==='trenino';
+const caneX=()=>dogX()+(1-arrivo('cane'))*(dogX()<195?-300-MX:300+MX);
+// il cane passa a y=FONDO_CANE: il bambino lo lascia passare invece di attraversarlo
+function dopoIlCane(y0,x,y){if(calm||!(ENTRA.cane>0)||Math.abs(x-caneX())>LARGO_CANE)return y;const giu=FONDO_CANE+20,su=FONDO_CANE-20;return y0>=giu&&y<giu?giu:y0<=su&&y>su?su:y;}
 // corsa leggera quando cambia posto
 const corsa=(yaw)=>{const p=AT*14,a=Math.sin(p),c=Math.cos(p);return pz({y:yaw,h:[0,53+Math.abs(c)*3,0],tc:a*.22,ty:-a*.14,l:[.16,0],hd:[0,-.06,0],r:[-27,76,-a*22+6],q:[27,76,a*22+6],a:[-8,Math.max(0,c)*17,a*19,Math.max(0,-a)*.5],b:[8,Math.max(0,-c)*17,-a*19,Math.max(0,a)*.5],up:Math.abs(c)*4});};
 // il pallone quando nessuno lo calcia: torna rotolando invece di ricomparire
@@ -1049,13 +1057,13 @@ const arrivo=k=>1-(1-ENTRA[k])**3;
 let KSTATE='',kT=0,kPos=[195,422],kSway=[0,0,0],kPrev=null,kFace={},kJump=0;
 function bimboAnim(dt){const s=shot,pull=drag&&drag.length>2?drag[drag.length-1]:null;let n;
   if(mode==='home')n='home';else if(mode==='end')n='fine';else if(party>0&&!drag&&!(s&&!s.result))n='festa';else if(slipper)n='ciabatta';else if(s&&s.t<.46&&!(s.result&&s.t>.4))n='tiro';else if(s)n=s.result&&s.result!=='gol'?'deluso':'guarda';else n=pull?'carica':mode==='wait'||mode==='choice'?'aspetta':'pronto';
-  if(n!==KSTATE){KSTATE=n;kT=0;}else kT+=dt;const b=wob(2.6,1),w=wob(1.15,1);let t,r=11,at=[KX,KY];
+  if(n!==KSTATE){if(n==='festa'||n==='aspetta'&&KSTATE!=='festa')aDestra=postoOccupato();KSTATE=n;kT=0;}else kT+=dt;const b=wob(2.6,1),w=wob(1.15,1);let t,r=11,at=[KX,KY];
   kFace={blink:AT%3.3<.11||AT%7.9<.1,breath:b*.25,brow:.5};
   if(n==='home'){const hi=!calm&&AT%6<2.1&&AT>.4,wv=wob(11,5);at=IN_CASA;t=pz({y:.32,h:[-3,55+b*.5,0],ty:-.06,tc:.05+w*.04,l:[0,-.04],hd:[-.12+w*.1,hi?-.06:.02,w*.05],r:hi?[-42+wv,121,14]:[-29,63+b,6],q:[27,65+b,2],a:[-11,0,-2,0],b:[21,30,16,.16+wob(1.3,.06)]});kFace.brow=hi?-.1:.4;kFace.joy=hi?.3:0;kFace.mouth=hi?.6:0;}
   else if(n==='fine'){at=A_FINE;const perso=run&&run.mood>=3&&!run.day;
     if(perso){t=pz({y:.3,h:[0,52,-1],l:[.12,0],hd:[wob(3,.1),.16,.12+wob(3,.05)],r:[-12,124+wob(8,2),2],q:[27,62,5],a:[-13,0,3,0],b:[12,0,-3,0]});kFace.sad=1;kFace.brow=-1;} // si massaggia la testa
     else{t=pz({y:.12+w*.05,h:[-2,55+b*.6,0],tc:w*.05,hd:[w*.12,-.05,w*.05],r:kT<2.4?[-41+wob(11,5),121,14]:[-29,63+b,6],q:[28,64+b,4],a:[-11,0,0,0],b:[12,0,-2,0]});kFace.joy=kT<2.4?.6:0;kFace.brow=-.1;kFace.mouth=kT<2.4?.7:0;}r=10;}
-  else if(n==='aspetta'){at=ESULTA;const g=AT%4<2.2; // aspetta la tua scelta: guarda la finestra, poi te
+  else if(n==='aspetta'){at=aDestra?LIBERO:ESULTA;const g=AT%4<2.2; // aspetta la tua scelta: guarda la finestra, poi te
     t=pz({y:.45,h:[2,55+b*.6,0],tc:.1+w*.05,l:[.02,0],hd:[g?.55:-.35,g?-.22:-.02,w*.04],r:[-27,66+b,8],q:[27,66+b,8],a:[-11,0,2,0],b:[12,0,-3,0]});kFace.brow=g?-.4:.2;r=8;}
   else if(n==='pronto'){const c=AT%11,mum=c>6.2&&c<8.4,brow=c>9&&c<10.2; // ogni tanto guarda la finestra, ogni tanto si asciuga la fronte
     t=pz({y:Math.PI-.3,h:[3,55+b*.6,-1],ty:.02,tc:w*.05-(mum?.25:0),l:[.06,.05],hd:[mum?-.75:.1+w*.12,mum?-.24:-.02,w*.03],r:brow?[-13,121+wob(9,2),20]:[-30,63+b,3-w*2],q:[29,64+b*.8,4+w*2],a:[-20,29,25+wob(1.3,2),.14+wob(1.3,.06)],b:[9,0,-3,0]});r=7;}
@@ -1071,28 +1079,28 @@ function bimboAnim(dt){const s=shot,pull=drag&&drag.length>2?drag[drag.length-1]
     if(q<.12){t=pz({y:Math.PI-.75,h:[0,53,-2],tc:-.3,l:[-.06,0],hd:[-.55,-.3,0],r:[-30,78,14],q:[30,78,14],a:[-13,0,2,0],b:[13,0,-3,0]});kFace.mouth=.8;r=12;}
     else if(q<.68){t=pz({y:.75,h:[0,43,-6],l:[.3,0],hd:[0,.3,0],r:[-15,113,14],q:[15,113,14],a:[-14,0,3,0],b:[13,0,-3,0]});kFace.sad=1;r=13;}
     else{const z=Math.exp(-(q-.68)*7);t=pz({y:.5,h:[0,51-z*12,-2],l:[.12,0],hd:[wob(6,.12),.12+z*.25,.16+wob(6,.07)],r:[-12,126+wob(13,2),2],q:[27,62,5],a:[-13,0,3,0],b:[12,0,-3,0],sq:z*.12});kFace.sad=1;kFace.mouth=.35;r=20;}}
-  else if(n==='festa'){const e=2.2-party,k=clamp(e/.5,0,1),q=calm?.5:(e/.62)%1,nj=Math.floor(e/.62);kFace.joy=1;kFace.brow=-.3;kFace.mouth=1;at=ESULTA;
+  else if(n==='festa'){const e=2.2-party,k=clamp(e/.5,0,1),q=calm?.5:(e/.62)%1,nj=Math.floor(e/.62);kFace.joy=1;kFace.brow=-.3;kFace.mouth=1;const dx=aDestra;at=dx?LIBERO:ESULTA;
     t=pz({...salto(q),y:.2+wob(5,.12)});if(nj%3===1){t.r=[-15,96,24];t.q=[28,137,4];}else if(nj%3===2){t.r=[-28,137,4];t.q=[15,96,24];}r=calm?99:28;
-    if(save.party==='aereo'){const a=e*3.1;at=[195+112*Math.sin(a),432+22*Math.cos(a)];t=corsa(Math.atan2(Math.cos(a)*112,-Math.sin(a)*22*1.6));t.r=[-48,94,0];t.q=[48,94,0];t.l=[.2,-Math.cos(a)*.16];r=calm?99:20;}
-    else if(save.party==='scivolata'){const s2=clamp((e-.25)/.8,0,1),o=1-(1-s2)**2;at=[215-130*o,452];
-      if(e<.25){t=corsa(-1.9);}else if(e<1.3){t=pz({y:-.55,h:[0,30,0],l:[-.16,0],hd:[0,-.22,0],r:[-40,112,6],q:[40,112,6],a:[-12,6,-28,.9],b:[12,6,-28,.9]});if(s2<1&&!calm&&Math.random()<.5)dust(kPos[0],kPos[1],2,undefined,.6);}
+    if(save.party==='aereo'){const a=e*3.1;const R=dx?44:112;at=[(dx?306:195)+R*Math.sin(a),432+22*Math.cos(a)];t=corsa(Math.atan2(Math.cos(a)*R,-Math.sin(a)*22*1.6));t.r=[-48,94,0];t.q=[48,94,0];t.l=[.2,-Math.cos(a)*.16];r=calm?99:20;}
+    else if(save.party==='scivolata'){const s2=clamp((e-.25)/.8,0,1),o=1-(1-s2)**2;at=[dx?274+74*o:215-130*o,452];
+      if(e<.25){t=corsa(dx?1.9:-1.9);}else if(e<1.3){t=pz({y:dx?.55:-.55,h:[0,30,0],l:[-.16,0],hd:[0,-.22,0],r:[-40,112,6],q:[40,112,6],a:[-12,6,-28,.9],b:[12,6,-28,.9]});if(s2<1&&!calm&&Math.random()<.5)dust(kPos[0],kPos[1],2,undefined,.6);}
       else{t=pz({y:-.3,h:[0,52,0],l:[.34,0],hd:[0,.34,wob(7,.09)],r:[-14,42,18],q:[14,42,18],a:[-12,0,0,0],b:[12,0,0,0]});kFace.sad=1;kFace.joy=0;kFace.mouth=.3;kFace.brow=-1;}r=calm?99:18;}
-    else if(save.party==='svenimento'){at=[170,455];const g=clamp((e-.4)/.6,0,1);t=pz({y:.2,h:[0,54-g*32,-g*10],l:[-g*.5,g*.25],hd:[0,-g*.3,g*.35],r:[-44,90-g*55,0],q:[8+g*26,128-g*90,14],a:[-14,0,g*26,0],b:[14,0,g*10,0]});kFace.sad=g>.5?1:0;kFace.joy=0;kFace.mouth=g>.5?.3:.8;r=calm?99:14;}
-    else if(save.party==='pinguino'){const st=Math.sin(e*13);at=[90+e*95,455];t=pz({y:1.3,h:[st*2,54,0],l:[0,st*.17],hd:[0,0,st*.1],r:[-36,60,2],q:[36,60,2],a:[-8,Math.max(0,st)*9,st*5,0],b:[8,Math.max(0,-st)*9,-st*5,0]});r=calm?99:24;}
-    else if(save.party==='testa'){const st=Math.sin(e*12);at=[195+100*Math.sin(e*2.6),445];t=corsa(Math.cos(e*2.6)>0?1.4:-1.4);t.r=[-34,126+st*5,10];t.q=[34,126-st*5,10];r=calm?99:20;}
-    else if(save.party==='inchino'){at=[250,452];const q2=Math.max(0,Math.sin((e-.5)*3.9));
+    else if(save.party==='svenimento'){at=[dx?300:170,455];const g=clamp((e-.4)/.6,0,1);t=pz({y:.2,h:[0,54-g*32,-g*10],l:[-g*.5,g*.25],hd:[0,-g*.3,g*.35],r:[-44,90-g*55,0],q:[8+g*26,128-g*90,14],a:[-14,0,g*26,0],b:[14,0,g*10,0]});kFace.sad=g>.5?1:0;kFace.joy=0;kFace.mouth=g>.5?.3:.8;r=calm?99:14;}
+    else if(save.party==='pinguino'){const st=Math.sin(e*13);at=[dx?262+e*38:90+e*95,455];t=pz({y:1.3,h:[st*2,54,0],l:[0,st*.17],hd:[0,0,st*.1],r:[-36,60,2],q:[36,60,2],a:[-8,Math.max(0,st)*9,st*5,0],b:[8,Math.max(0,-st)*9,-st*5,0]});r=calm?99:24;}
+    else if(save.party==='testa'){const st=Math.sin(e*12);at=[dx?306+42*Math.sin(e*2.6):195+100*Math.sin(e*2.6),445];t=corsa(Math.cos(e*2.6)>0?1.4:-1.4);t.r=[-34,126+st*5,10];t.q=[34,126-st*5,10];r=calm?99:20;}
+    else if(save.party==='inchino'){at=[dx?280:250,452];const q2=Math.max(0,Math.sin((e-.5)*3.9));
       t=pz({y:1.75,h:[0,55-q2*3,-q2*5],l:[.04+q2*.8,0],hd:[0,q2*.28-.14,0],r:[-38,66,6],q:[9-q2*3,82-q2*22,24],a:[-10,0,-8,0],b:[10,0,6,0]});if(e<.45)t=corsa(1.75);r=calm?99:16;}}
   const lx=at[0]-kPos[0],ly=at[1]-kPos[1],ld=Math.hypot(lx,ly),corre=!calm&&ld>9&&['home','fine','festa','aspetta','pronto'].includes(n)&&!(n==='festa'&&['aereo','scivolata','inchino','svenimento','pinguino','testa'].includes(save.party));
   if(corre){t=corsa(Math.atan2(lx,ly*1.6));r=24;if(n==='pronto'&&t.y<0)t.y+=TAU;}
   const e=calm?1:1-Math.exp(-r*dt);BK.y=t.y+Math.atan2(Math.sin(BK.y-t.y),Math.cos(BK.y-t.y));for(const k in t)BK[k]=Array.isArray(t[k])?BK[k].map((v,i)=>lerp(v,t[k][i],e)):lerp(BK[k],t[k],e);
-  const pe=calm?1:1-Math.exp(-(n==='tiro'?40:12)*dt);if(corre){const v=Math.min(ld,430*dt*(.6+.4*kScala(kPos[1])));kPos=[kPos[0]+lx/ld*v,kPos[1]+ly/ld*v];}else kPos=kPos.map((v,i)=>lerp(v,at[i],pe));
+  const pe=calm?1:1-Math.exp(-(n==='tiro'?40:12)*dt);const y0=kPos[1];if(corre){const v=Math.min(ld,430*dt*(.6+.4*kScala(kPos[1])));kPos=[kPos[0]+lx/ld*v,kPos[1]+ly/ld*v];}else kPos=kPos.map((v,i)=>lerp(v,at[i],pe));if(n==='festa'||n==='aspetta'||n==='pronto'||n==='fine')kPos[1]=dopoIlCane(y0,kPos[0],kPos[1]);
   // i capelli arrivano sempre un attimo dopo
   const up=BK.up+BK.h[1],vx=kPrev!==null&&kPrev===n?(kPos[0]-kSway.px||0):0,vy=kPrev===n?(up-kSway.py||0):0,g=Math.max(dt,.008);const S=[clamp(-vx/g*.05,-7,7),clamp(-vy/g*.05,-8,8),0],o=kSway;kSway=[lerp(o[0],S[0]+wob(1.7,.7),.22),lerp(o[1],S[1],.22),0];kSway.px=kPos[0];kSway.py=up;kPrev=n;}
 function bimboDraw(c,pose,x,y,s,face){ROOT=rotM(pose.y,CAM);bimbo(pose,face,kSway);c.save();c.translate(x,y);const up=pose.up*s;  c.translate(0,-up);c.scale(s*(1+pose.sq*.7),s*(1-pose.sq));stendi(c);c.restore();ROOT=rotM();}
 function stelle(c,x,y,s){for(let i=0;i<4;i++){const a=AT*6+i*TAU/4,X=x+Math.cos(a)*30*s,Y=y+Math.sin(a)*8*s;poly(c,[X,Y-6,X+1.8,Y-1.8,X+6,Y,X+1.8,Y+1.8,X,Y+6,X-1.8,Y+1.8,X-6,Y,X-1.8,Y-1.8],'#ffd56b');}}
 function kid(c,img,x,y,h){const p=pz({...salto(.5),y:.12,up:0});bimboDraw(c,p,x,y-h*.06,h/182,{joy:1,brow:-.3,mouth:1});} // per la scheda
 function kidDraw(c){const n=KSTATE,s=shot,ks=kScala(kPos[1]);
-  if(n==='festa'&&save.party==='trenino'){const X=(2.2-party)*230-60;for(let i=2;i>=0;i--){const st=wob(10,1,i%2*Math.PI),p=pz({y:1.05,h:[st*2,53+Math.abs(st)*2,0],l:[.1,st*.07],hd:[-.5,-.05,st*.12],r:i?[-13,92,34]:[-30,124+st*6,10],q:i?[13,92,34]:[30,124-st*6,10],a:[-9,Math.max(0,st)*13,4+st*9,0],b:[9,Math.max(0,-st)*13,4-st*9,0],up:Math.abs(st)*3});bimboDraw(c,p,X-i*46,456-i*2,.8,kFace);}return;}
+  if(n==='festa'&&save.party==='trenino'){const X=(2.2-party)*230-60;for(let i=2;i>=0;i--){const st=wob(10,1,i%2*Math.PI),p=pz({y:1.05,h:[st*2,53+Math.abs(st)*2,0],l:[.1,st*.07],hd:[-.5,-.05,st*.12],r:i?[-13,92,34]:[-30,124+st*6,10],q:i?[13,92,34]:[30,124-st*6,10],a:[-9,Math.max(0,st)*13,4+st*9,0],b:[9,Math.max(0,-st)*13,4-st*9,0],up:Math.abs(st)*3});bimboDraw(c,p,X-i*46,trenoY()-i*2,aDestra?.74:.8,kFace);}return;}
   // scia del piede
   if(n==='tiro'&&!calm&&s.t<.15){const q=s.t/.15,X=SPOT.x-8,Y=SPOT.y-10;c.save();c.globalAlpha=(1-q)*.75;c.fillStyle='#fff6e6';c.beginPath();c.moveTo(X-16,Y+20);c.quadraticCurveTo(X+26,Y+12-q*10,X+8-q*14,Y-34-q*46);c.quadraticCurveTo(X+6,Y-2,X-16,Y+20);c.fill();c.restore();}
   bimboDraw(c,BK,kPos[0],kPos[1],ks,kFace);if(n==='ciabatta'&&slipper&&slipper.t>.68||n==='fine'&&run&&!run.day&&run.mood>=3&&kT<2)stelle(c,kPos[0]+3,kPos[1]-168*ks/KS,ks/KS);}
@@ -1222,20 +1230,22 @@ const GLOW=document.createElement('canvas');GLOW.width=W/2;GLOW.height=150;
 const LUME=document.createElement('canvas');LUME.width=LUME.height=64;{const c=LUME.getContext('2d'),G=c.createRadialGradient(32,32,1,32,32,32);G.addColorStop(0,'rgba(255,176,84,.6)');G.addColorStop(1,'rgba(255,150,60,0)');c.fillStyle=G;c.fillRect(0,0,64,64);} // alone della lanterna: si spegne con lei
 function evening(c){if(dusk<.02)return;c.save();c.globalCompositeOperation='multiply';c.fillStyle=mix(mix('#ffffff','#c9a0b0',dusk*.8),'#6a66a6',notte);
   for(const[x,y,w,h]of[[-MX-10,-MY-10,W+2*MX+20,MY+84],[-MX-10,74,MX+290,74],[342,74,MX+58,74],[-MX-10,148,W+2*MX+20,H+MY-138]])c.fillRect(x,y,w,h); // la cucina resta accesa
-  c.globalCompositeOperation='screen';c.globalAlpha=dusk;c.drawImage(GLOW,0,0,W,300);c.globalAlpha=dusk*(fase()===2?lampione():fase()===3?0:1);c.drawImage(LUME,86,140,128,128);c.restore();}
+  c.globalCompositeOperation='screen';c.globalAlpha=dusk;c.drawImage(GLOW,0,0,W,300);c.globalAlpha=dusk*(fase()===2?lampione():1);c.drawImage(LUME,86,140,128,128);c.restore();}
 // ---- luci delle tappe: fogli piatti di colore
-const SPIEGA=['','Il sole abbaglia il portiere da un lato','Al buio il portiere parte in ritardo','Tira dove la torcia non guarda'];
-const CONSIGLIO=['','Tira dove batte il sole','Tira quando si spegne la luce','Tira lontano dalla torcia'];
+const SPIEGA=['','Nell\'ombra il portiere non vede','Quando si spegne, il portiere non vede','Il lampione dondola: l\'ombra si sposta'];
+const CONSIGLIO=['','Tira nell\'ombra','Tira nell\'ombra: aspetta il buio','Tira nell\'ombra'];
 let vSole=0,vLato=1;
 function raggio(c){const on=fase()===1&&mode!=='end';if(on&&vSole<.05)vLato=sole();const giusto=on&&(mode!=='play'||shot||vLato===sole());vSole=calm?(on?1:0):clamp(vSole+(giusto?.05:-.09),0,1);if(calm&&on&&mode==='play'&&!shot)vLato=sole();
   if(vSole<=0)return;const d=vLato,X=x=>195+d*x,E=205+MX;c.save();c.globalAlpha=vSole;
   poly(c,[X(95),232,X(E),128,X(E),226,X(95),330],'rgba(255,214,112,.34)');poly(c,[X(95),232,X(E),128,X(E),160,X(95),266],'rgba(255,236,170,.3)');
   poly(c,[X(4),232,X(95),232,X(95),330,X(-10),330],'rgba(255,206,92,.62)');poly(c,[X(4),232,X(95),232,X(95),266,X(0),300],'rgba(255,238,176,.4)');c.restore();}
-// al buio il portiere si intravede appena; il gesso resta chiaro
-function velo(c){const f=fase();if(f<2||mode==='end')return;const a=f===2?(1-lampione())*.6:.7;if(a<.02)return;c.fillStyle='rgba(38,30,66,'+a.toFixed(3)+')';c.fillRect(101,232,189,GOAL_Y-232);goalFrame(c);}
+// l'ombra sulla porta: è lì che si tira. Il gesso resta chiaro
+function velo(c){const f=fase();if(!f||mode==='end')return;const a=f===1?vSole*.62:f===2?(1-lampione())*.66:.66;if(a<.02)return;c.fillStyle='rgba(32,24,62,'+a.toFixed(3)+')';const R=(x0,x1)=>{x0=Math.max(101,x0);x1=Math.min(290,x1);if(x1>x0)c.fillRect(x0,232,x1-x0,GOAL_Y-232);};
+  if(f===1)vLato>0?R(101,195):R(195,290);else if(f===2)R(101,290);else{const b=torcia(),w=TORCIA[2];R(101,b-w);R(b+w,290);}goalFrame(c);}
 function luci(c){const f=fase();if(f<2||mode==='end')return;
   if(f===2){const l=lampione();c.save();c.globalAlpha=l;poly(c,[143,197,157,197,322,330,350,452,40,452,78,330],'rgba(255,214,120,.24)');poly(c,[145,197,155,197,262,330,276,452,110,452,122,330],'rgba(255,232,160,.2)');c.globalAlpha=1;gem(c,150,203,7,8,l>.5?'#fff0b8':'#7a6a86',6);c.restore();}
-  else if(keeper.via<=0){const x=KV.x+10,y=GOAL_Y-34-KV.up,b=torcia(),w=TORCIA[2];poly(c,[x-3,y,x+3,y,b+w,404,b-w,404],'rgba(255,240,180,.42)');poly(c,[x-1,y,x+2,y,b+w*.45,404,b-w*.45,404],'rgba(255,248,214,.4)');poly(c,[b-w,404,b+w,404,b+w*.7,414,b-w*.7,414],'rgba(255,240,180,.42)');gem(c,x,y,5,5,'#fff6d0',6);}}
+  else{const b=torcia(),w=TORCIA[2],x=150+(b-195)*.07,y=203,giu=q=>x+(q-x)*1.32; // il lampione dondola e illumina solo un pezzo di porta
+    poly(c,[x-5,y-4,x+5,y-4,Math.min(290,b+w),232,Math.min(290,b+w),330,giu(b+w),402,giu(b-w),402,Math.max(101,b-w),330,Math.max(101,b-w),232],'rgba(255,220,130,.3)');poly(c,[x-3,y-4,x+3,y-4,b+w*.5,330,giu(b+w*.5),402,giu(b-w*.5),402,b-w*.5,330],'rgba(255,236,170,.2)');gem(c,x,y,7,8,'#fff0b8',6);}}
 const FONDO_CANE=512;
 function draw(){
   const c=g;c.save();if(shake>0&&!calm)c.translate((Math.random()-.5)*shake*16,(Math.random()-.5)*shake*16);
@@ -1248,10 +1258,11 @@ function draw(){
     ball(c,o.x,o.y-r+5-o.z,r,(run&&run.ball)||save.ball,o.rot,sh?clamp(sh.vx/500,-.8,.8):.35);};
   const inRete=by<GOAL_Y&&(sh?sh.netted:PAL.z<BAR);if(inRete)drawBall();keeperDraw(c);ghiacciolo(c);velo(c);zanzara(c);cugino(c);trombone(c);paniere(c);if(panniOn()||ENTRA.panni>0)panni(c);
   if(by<445&&!inRete)drawBall();
+  const dietro=treno()&&aDestra;if(dietro)kidDraw(c);
   if(carOn()||ENTRA.car>0)car(c);ombrellone(c);
   if(vis&&by>=445&&by<510)drawBall();
-  const cane=caneOn()||ENTRA.cane>0,primaDelCane=cane&&kPos[1]<FONDO_CANE-4;if(primaDelCane)kidDraw(c);if(cane)dog(c,dogX()+(1-arrivo('cane'))*(dogX()<195?-300-MX:300+MX));
-  if(vis&&by>=510)drawBall();if(!primaDelCane)kidDraw(c);
+  const cane=caneOn()||ENTRA.cane>0,primaDelCane=cane&&(treno()||kPos[1]<FONDO_CANE-4);if(primaDelCane&&!dietro)kidDraw(c);if(cane)dog(c,caneX());
+  if(vis&&by>=510)drawBall();if(!primaDelCane&&!dietro)kidDraw(c);
   for(const p of fx){c.globalAlpha=clamp(p.l/p.m,0,1)*.75;gem(c,p.x,p.y,p.r*(1.6-p.l/p.m*.7),p.r*(1.3-p.l/p.m*.5),p.c,6,p.r);}c.globalAlpha=1;
   vento(c);evening(c);if(fase()===3){c.globalAlpha=.55;cugino(c);c.globalAlpha=1;}luci(c);sonno(c);voce(c);ciabattine(c);
   if(run&&save.voice==='navi')telefonino(c,358,352);if(save.voice==='pappagallo')pappagallo(c,360,268,1.2);if(save.voice==='frutta')megafono(c,364,348,1.2);if(save.voice==='portinaia')portinaia(c,362,276,.85);
@@ -1262,7 +1273,7 @@ function draw(){
   if(mode==='play'&&!shot){
     if(drag&&drag.length>2)traccia(c,drag);
     else if(run&&!drag&&!ev('vicino')){if((save.lez||0)<1||run.shots===0&&!save.stk.includes('gol'))dito(c);
-      const F=fase(),l=ev('strana')?STRANE[run.ev.s].d:LEZIONI[save.lez||0]||(F&&save.tap[F]<2?CONSIGLIO[F]:run.day?'':run.fatta?'':'Missione: '+minu(missione().t));if(l)tag(c,l,195,694);}
+      const F=fase(),l=ev('strana')?STRANE[run.ev.s].d:LEZIONI[save.lez||0]||(F&&save.ombra[F]<2?CONSIGLIO[F]:run.day?'':run.fatta?'':'Missione: '+minu(missione().t));if(l)tag(c,l,195,694);}
   }
   for(const p of confetti){c.globalAlpha=clamp(p.l/.35,0,1);poly(c,[p.x,p.y,p.x+7,p.y+2,p.x+2,p.y+8],p.c);}c.globalAlpha=1;
   if(slipper&&slipper.t>0){const k=clamp(slipper.t/.7,0,1),q=Math.max(0,slipper.t-.7),x=290-142*k+(q?Math.min(52,q*160):0),y=130+330*k-150*Math.sin(Math.PI*k)+(q?Math.min(150,q*q*900):0),land=y>=609;
@@ -1303,7 +1314,7 @@ function tick(dt){
   if(mode==='play'&&run&&!run.day){vivi(dt);
     if(run.ev&&run.ev.t>0&&(run.ev.t-=dt)<=0)scade();
     if(!shot&&run.pending&&!msg&&!drag)evento();
-    if(!shot&&!ev('papa')&&!bloccato())spazientisci(dt/PAZIENZA);}
+    if(!shot&&!ev('papa')&&!bloccato())spazientisci(dt/PAZIENZA[fase()]);}
   if(slipper){const prima=slipper.t;slipper.t+=dt;if(prima<=0&&slipper.t>0){SFX.lancio();mamma_dice('urlo');fumetto('mamma','Disgraziatooo!',1.6);}if(prima<.7&&slipper.t>=.7)SFX.ciabatta();if(slipper.t>1.3&&mode==='slipper'){sticker('ciabatta');const t=run.tappi,rec=run.sicuri>save.best;save.tappi+=t;if(rec)save.best=run.sicuri;persist();slipper=null;end('La ciabatta!',(run.sicuri?'Salvi '+run.sicuri+' punti su '+run.pot+(rec?', ed è record':''):'Hai perso '+run.pot+' punti')+'. I tappi restano tuoi: +'+t+'.');}}
 }
 function loop(now){const dt=Math.min(.033,(now-last)/1000||0);last=now;tick(dt);anim(dt);draw();musica(mode);requestAnimationFrame(loop);}
